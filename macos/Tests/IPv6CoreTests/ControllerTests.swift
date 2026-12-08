@@ -20,6 +20,12 @@ final class FakeRunner: CommandRunning, @unchecked Sendable {
     }
 }
 
+/// Segunda fonte falsa (no lugar do SystemConfiguration).
+struct FakeConfig: IPv6ConfigReading {
+    var methods: [String: IPv6Method] = [:]
+    func configuredMethod(service: String) -> IPv6Method? { methods[service] }
+}
+
 final class ControllerTests: XCTestCase {
     private func tmpStore() -> OriginalStore {
         OriginalStore(fileURL: FileManager.default.temporaryDirectory
@@ -29,7 +35,7 @@ final class ControllerTests: XCTestCase {
     func testSnapshotOnlyQueriesCandidates() throws {
         let r = FakeRunner()
         r.info = ["USB 10/100/1000 LAN": Fixtures.infoAutomatic, "Wi-Fi": Fixtures.infoAutomatic, "Ethernet, Dock": Fixtures.infoManual]
-        let snap = try IPv6Controller(runner: r, store: tmpStore()).snapshot()
+        let snap = try IPv6Controller(runner: r, store: tmpStore(), config: NoConfigReader()).snapshot()
         let getinfoTargets = r.calls.filter { $0.dropFirst().first == "-getinfo" }.map { $0[2] }
         XCTAssertEqual(getinfoTargets, ["USB 10/100/1000 LAN", "Wi-Fi", "Ethernet, Dock"]) // sem VPN nem bridge
         XCTAssertEqual(snap.managed.map { $0.service.name }, ["USB 10/100/1000 LAN", "Wi-Fi"])
@@ -41,7 +47,7 @@ final class ControllerTests: XCTestCase {
         let r = FakeRunner()
         r.info = ["USB 10/100/1000 LAN": Fixtures.infoLinkLocal, "Wi-Fi": Fixtures.infoAutomatic, "Ethernet, Dock": Fixtures.infoManual]
         let store = tmpStore()
-        let out = try IPv6Controller(runner: r, store: store).toggle()
+        let out = try IPv6Controller(runner: r, store: store, config: NoConfigReader()).toggle()
         XCTAssertEqual(out, .applied(target: .disabled, changed: ["USB 10/100/1000 LAN", "Wi-Fi"]))
         let admin = r.calls.filter { $0.first == osascriptPath }
         XCTAssertEqual(admin.count, 1)
@@ -56,7 +62,7 @@ final class ControllerTests: XCTestCase {
         r.info = ["USB 10/100/1000 LAN": Fixtures.infoOff, "Wi-Fi": Fixtures.infoOff, "Ethernet, Dock": Fixtures.infoManual]
         let store = tmpStore()
         try store.save(["USB 10/100/1000 LAN": .linkLocal, "Wi-Fi": .automatic])
-        let out = try IPv6Controller(runner: r, store: store).toggle()
+        let out = try IPv6Controller(runner: r, store: store, config: NoConfigReader()).toggle()
         XCTAssertEqual(out, .applied(target: .enabled, changed: ["USB 10/100/1000 LAN", "Wi-Fi"]))
         let script = r.calls.first { $0.first == osascriptPath }![7]
         XCTAssertTrue(script.contains("-setv6LinkLocal 'USB 10/100/1000 LAN'"))
@@ -67,7 +73,7 @@ final class ControllerTests: XCTestCase {
     func testSetEnabledFromMixedTurnsEverythingOn() throws {
         let r = FakeRunner()
         r.info = ["USB 10/100/1000 LAN": Fixtures.infoOff, "Wi-Fi": Fixtures.infoAutomatic, "Ethernet, Dock": Fixtures.infoManual]
-        let out = try IPv6Controller(runner: r, store: tmpStore()).set(enabled: true)
+        let out = try IPv6Controller(runner: r, store: tmpStore(), config: NoConfigReader()).set(enabled: true)
         XCTAssertEqual(out, .applied(target: .enabled, changed: ["USB 10/100/1000 LAN"]))
         let script = r.calls.first { $0.first == osascriptPath }![7]
         XCTAssertTrue(script.contains("-setv6automatic 'USB 10/100/1000 LAN'"))
@@ -77,7 +83,7 @@ final class ControllerTests: XCTestCase {
     func testSetDisabledWhenAlreadyOffDoesNothing() throws {
         let r = FakeRunner()
         r.info = ["USB 10/100/1000 LAN": Fixtures.infoOff, "Wi-Fi": Fixtures.infoOff, "Ethernet, Dock": Fixtures.infoManual]
-        XCTAssertEqual(try IPv6Controller(runner: r, store: tmpStore()).set(enabled: false), .nothingToDo)
+        XCTAssertEqual(try IPv6Controller(runner: r, store: tmpStore(), config: NoConfigReader()).set(enabled: false), .nothingToDo)
         XCTAssertTrue(r.calls.filter { $0.first == osascriptPath }.isEmpty)
     }
 
@@ -85,19 +91,19 @@ final class ControllerTests: XCTestCase {
         let r = FakeRunner()
         r.info = ["USB 10/100/1000 LAN": Fixtures.infoAutomatic, "Wi-Fi": Fixtures.infoAutomatic, "Ethernet, Dock": Fixtures.infoManual]
         r.adminResult = CommandResult(status: 1, stderr: "execution error: User canceled. (-128)")
-        XCTAssertEqual(try IPv6Controller(runner: r, store: tmpStore()).toggle(), .cancelled)
+        XCTAssertEqual(try IPv6Controller(runner: r, store: tmpStore(), config: NoConfigReader()).toggle(), .cancelled)
     }
 
     func testAdminFailureThrows() {
         let r = FakeRunner()
         r.info = ["USB 10/100/1000 LAN": Fixtures.infoAutomatic, "Wi-Fi": Fixtures.infoAutomatic, "Ethernet, Dock": Fixtures.infoManual]
         r.adminResult = CommandResult(status: 1, stderr: "boom")
-        XCTAssertThrowsError(try IPv6Controller(runner: r, store: tmpStore()).toggle())
+        XCTAssertThrowsError(try IPv6Controller(runner: r, store: tmpStore(), config: NoConfigReader()).toggle())
     }
 
     func testNoServicesThrows() {
         let r = FakeRunner() // todos sem info → método desconhecido
-        XCTAssertThrowsError(try IPv6Controller(runner: r, store: tmpStore()).toggle()) {
+        XCTAssertThrowsError(try IPv6Controller(runner: r, store: tmpStore(), config: NoConfigReader()).toggle()) {
             XCTAssertEqual($0 as? ControllerError, .noServices)
         }
     }
@@ -108,5 +114,44 @@ final class ControllerTests: XCTestCase {
         XCTAssertEqual(store.load(), ["Wi-Fi": .automatic, "LAN": .linkLocal])
         XCTAssertEqual(decode(Data("não é json".utf8)), [:])
         XCTAssertEqual(decode(Data(#"{"Wi-Fi":"off","LAN":"bogus","X":"automatic"}"#.utf8)), ["X": .automatic])
+    }
+
+    // Mac real (macOS 27): Wi-Fi em "Somente link-local" não traz a linha "IPv6:" no getinfo.
+    func testWiFiWithoutIPv6LineFallsBackToSystemConfiguration() throws {
+        let r = FakeRunner()
+        r.info = ["USB 10/100/1000 LAN": Fixtures.infoAutomatic, "Wi-Fi": Fixtures.infoNoIPv6Line, "Ethernet, Dock": Fixtures.infoManual]
+        let store = tmpStore()
+        let c = IPv6Controller(runner: r, store: store, config: FakeConfig(methods: ["Wi-Fi": .linkLocal]))
+        XCTAssertEqual(try c.snapshot().managed.map { $0.service.name }, ["USB 10/100/1000 LAN", "Wi-Fi"])
+        XCTAssertEqual(try c.toggle(), .applied(target: .disabled, changed: ["USB 10/100/1000 LAN", "Wi-Fi"]))
+        let script = r.calls.first { $0.first == osascriptPath }![7]
+        XCTAssertTrue(script.contains("-setv6off 'Wi-Fi'"))
+        XCTAssertEqual(store.load()["Wi-Fi"], .linkLocal)   // religar volta para link-local
+    }
+
+    func testGetInfoLineWinsOverSystemConfiguration() throws {
+        let r = FakeRunner()
+        r.info = ["USB 10/100/1000 LAN": Fixtures.infoOff, "Wi-Fi": Fixtures.infoOff, "Ethernet, Dock": Fixtures.infoManual]
+        let c = IPv6Controller(runner: r, store: tmpStore(), config: FakeConfig(methods: ["Wi-Fi": .automatic]))
+        XCTAssertEqual(try c.snapshot().overall, .disabled)
+    }
+
+    func testConfigMethodMapping() {
+        XCTAssertEqual(ipv6Method(configMethod: "Automatic", protocolEnabled: true), .automatic)
+        XCTAssertEqual(ipv6Method(configMethod: "LinkLocal", protocolEnabled: true), .linkLocal)
+        XCTAssertEqual(ipv6Method(configMethod: "Manual", protocolEnabled: true), .manual)
+        XCTAssertEqual(ipv6Method(configMethod: "RouterAdvertisement", protocolEnabled: true), .manual)
+        XCTAssertEqual(ipv6Method(configMethod: "Automatic", protocolEnabled: false), .off)
+        XCTAssertNil(ipv6Method(configMethod: nil, protocolEnabled: true))
+    }
+
+    /// Só leitura, no Mac de verdade: IPV6TOGGLE_LIVE=1 swift test --filter testLiveSnapshot
+    func testLiveSnapshot() throws {
+        guard ProcessInfo.processInfo.environment["IPV6TOGGLE_LIVE"] == "1" else { throw XCTSkip("defina IPV6TOGGLE_LIVE=1") }
+        let snap = try IPv6Controller(store: tmpStore()).snapshot()
+        for st in snap.states {
+            print("LIVE \(st.service.name) [\(st.service.device ?? "-")] candidato=\(st.service.isCandidate) método=\(st.method.map { $0.rawValue } ?? "nil") gerenciado=\(st.isManaged)")
+        }
+        print("LIVE overall=\(snap.overall)")
     }
 }

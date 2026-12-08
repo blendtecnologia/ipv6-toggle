@@ -28,10 +28,13 @@ public enum ControllerError: Error, Equatable, CustomStringConvertible {
 public final class IPv6Controller: @unchecked Sendable {
     private let runner: CommandRunning
     private let store: OriginalStore
+    private let config: IPv6ConfigReading
 
-    public init(runner: CommandRunning = ProcessRunner(), store: OriginalStore = .defaultStore()) {
+    public init(runner: CommandRunning = ProcessRunner(), store: OriginalStore = .defaultStore(),
+                config: IPv6ConfigReading = defaultConfigReader()) {
         self.runner = runner
         self.store = store
+        self.config = config
     }
 
     public func snapshot() throws -> Snapshot {
@@ -50,7 +53,9 @@ public final class IPv6Controller: @unchecked Sendable {
         for s in services {
             if s.isCandidate {
                 let info = try runner.run(networksetupPath, ["-getinfo", s.name])
-                states.append(ServiceState(service: s, method: info.status == 0 ? parseIPv6Method(getInfo: info.stdout) : nil))
+                // getinfo sem a linha "IPv6:" (acontece com Somente link-local): pergunta ao SystemConfiguration.
+                let parsed = info.status == 0 ? parseIPv6Method(getInfo: info.stdout) : nil
+                states.append(ServiceState(service: s, method: parsed ?? config.configuredMethod(service: s.name)))
             } else {
                 states.append(ServiceState(service: s, method: nil))
             }

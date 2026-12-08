@@ -33,6 +33,12 @@ do metadata (exigido pelo GNOME) segue à parte: 1 = 1.0.0.
   (`version-name`, novos `author` e `author-url`; `url` continua sendo o repositório). macOS: versão do bundle
   (`CFBundleShortVersionString`), `NSWorkspace.open`. Windows: versão do assembly, `Process.Start` com `UseShellExecute`.
 
+### macOS (achado no primeiro teste num Mac real)
+- Num Mac com macOS 27, `networksetup -getinfo "Wi-Fi"` com IPv6 em **Somente link-local** não imprime a linha `IPv6:`.
+  O Wi-Fi ficava como "desconhecido", fora dos serviços gerenciados, e desligar o IPv6 não mexia justamente na conexão
+  em uso. Agora, sem essa linha, o método vem do SystemConfiguration (`SystemConfigurationReader`, só leitura); a linha do
+  `getinfo`, quando existe, continua valendo. Testes com leitor falso e um teste ao vivo opcional (`IPV6TOGGLE_LIVE=1`).
+
 ## [1.0.0] - 2026-12-08
 
 Primeira release pública, com pacotes para Linux, macOS e Windows em
