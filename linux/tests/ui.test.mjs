@@ -29,9 +29,11 @@ test('interruptor: ligado e parcial aparecem ligados; desligado e desconhecido, 
     assert.equal(UI.stateInfo('unknown').switchOn, false);
 });
 
-test('painel: rótulos e ícones', () => {
-    assert.deepEqual(['enabled', 'disabled', 'mixed'].map(s => UI.stateInfo(s).panelLabel), ['v6', 'v6 off', 'v6 ?']);
-    assert.deepEqual(['enabled', 'disabled', 'mixed'].map(s => UI.stateInfo(s).icon), ['on', 'off', 'mixed']);
+test('painel: só texto, sem ícone', () => {
+    assert.deepEqual(['enabled', 'disabled', 'mixed', 'unknown'].map(s => UI.stateInfo(s).panelLabel),
+        ['IPv6', 'IPv6 off', 'IPv6 ?', 'IPv6 ?']);
+    for (const s of ['enabled', 'disabled', 'mixed', 'unknown'])
+        assert.equal(UI.stateInfo(s).icon, undefined);
 });
 
 test('parseStatus lê conexões, túneis e avisos', () => {

@@ -15,11 +15,9 @@ struct IPv6ToggleApp: App {
         MenuBarExtra {
             MenuContent(model: model)
         } label: {
-            HStack(spacing: 2) {
-                Image(systemName: UIText.symbolName(model.overall))
-                Text(UIText.barText(model.overall))
-            }
-            .accessibilityLabel(UIText.accessibilityLabel(model.overall))
+            // Só texto na barra, sem ícone: "IPv6", "IPv6 off" ou "IPv6 ?".
+            Text(UIText.barText(model.overall))
+                .accessibilityLabel(UIText.accessibilityLabel(model.overall))
         }
         .menuBarExtraStyle(.menu)
     }

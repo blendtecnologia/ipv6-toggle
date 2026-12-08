@@ -43,18 +43,9 @@ public enum UIText {
 
     public static func barText(_ s: OverallState) -> String {
         switch s {
-        case .enabled: return "v6"
-        case .disabled: return "v6 off"
-        case .mixed, .unknown: return "v6 ?"
-        }
-    }
-
-    public static func symbolName(_ s: OverallState) -> String {
-        switch s {
-        case .enabled: return "network"
-        case .disabled: return "network.slash"
-        case .mixed: return "exclamationmark.triangle"
-        case .unknown: return "questionmark.circle"
+        case .enabled: return "IPv6"
+        case .disabled: return "IPv6 off"
+        case .mixed, .unknown: return "IPv6 ?"
         }
     }
 

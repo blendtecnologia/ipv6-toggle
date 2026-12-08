@@ -15,7 +15,7 @@ SHELL_SCRIPTS := install.sh uninstall.sh $(SRC)/bin/ipv6-toggle helper/install-h
 all: lint test pack
 
 # Mesma estrutura do "gnome-extensions pack": extension.js e metadata.json na raiz do zip,
-# mais stylesheet.css, bin/, icons/ (e schemas/, locale/ se existirem).
+# mais ui.js, stylesheet.css e bin/ (e schemas/, locale/ se existirem). Sem ícones: a barra mostra só texto.
 $(ZIP): $(EXT_FILES)
 	@mkdir -p $(DIST)
 	@rm -f $@
@@ -45,7 +45,7 @@ test:
 lint:
 	shellcheck -S warning $(SHELL_SCRIPTS)
 	python3 -c 'import json,re,sys; m=json.load(open("$(SRC)/metadata.json")); assert m["uuid"]=="$(UUID)", m["uuid"]; assert isinstance(m["version"], int); assert m.get("url","").startswith("https://"); assert re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", m.get("version-name","")); print("metadata.json ok")'
-	python3 -c 'import glob,xml.dom.minidom as x; [x.parse(f) for f in glob.glob("$(SRC)/icons/*.svg")+glob.glob("helper/*.policy")]; print("svg/policy ok")'
+	python3 -c 'import glob,xml.dom.minidom as x; [x.parse(f) for f in glob.glob("helper/*.policy")]; print("policy ok")'
 	@if command -v gjs >/dev/null; then \
 	  gjs -c "const s=new TextDecoder().decode(imports.gi.GLib.file_get_contents('$(SRC)/extension.js')[1]).replace(/^import .*$$/mg,'').replace(/^export default /m,''); new Function(s); print('extension.js ok (gjs)');"; \
 	elif command -v node >/dev/null; then \

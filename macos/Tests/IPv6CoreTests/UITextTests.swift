@@ -22,8 +22,9 @@ final class UITextTests: XCTestCase {
         XCTAssertTrue(UIText.switchIsOn(.mixed))
         XCTAssertFalse(UIText.switchIsOn(.disabled))
         XCTAssertFalse(UIText.switchIsOn(.unknown))
-        XCTAssertEqual(UIText.barText(.disabled), "v6 off")
-        XCTAssertEqual(UIText.symbolName(.disabled), "network.slash")
+        XCTAssertEqual(UIText.barText(.enabled), "IPv6")
+        XCTAssertEqual(UIText.barText(.disabled), "IPv6 off")
+        XCTAssertEqual(UIText.barText(.mixed), "IPv6 ?")
     }
 
     func testNetworkRowsAreFriendly() {

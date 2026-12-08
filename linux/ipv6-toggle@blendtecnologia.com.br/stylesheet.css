@@ -1,7 +1,8 @@
 /* IPv6 Toggle. Cores de estado em tons médios, legíveis no tema claro e no escuro. */
-.ipv6-toggle-label { font-weight: bold; padding-left: 2px; }
-.ipv6-toggle-off .ipv6-toggle-label { color: #ff7800; }
-.ipv6-toggle-mixed .ipv6-toggle-label { color: #f6d32d; }
+/* Barra superior: só o texto "IPv6". Desligado fica esmaecido; parcial/desconhecido, neutro. */
+.ipv6-toggle-label { font-weight: bold; }
+.ipv6-toggle-off .ipv6-toggle-label { font-weight: normal; opacity: 0.55; }
+.ipv6-toggle-mixed .ipv6-toggle-label { font-weight: normal; opacity: 0.8; }
 .ipv6-toggle-busy { opacity: 0.6; }
 
 .ipv6-toggle-menu { min-width: 21em; }

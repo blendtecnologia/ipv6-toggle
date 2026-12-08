@@ -16,10 +16,10 @@ sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggl
 
 | Barra de menus | Significado |
 |---|---|
-| `network` + `v6` | IPv6 ligado (Automatic ou Link-local) em todos os serviços gerenciados |
-| `network.slash` + `v6 off` | IPv6 desligado (Off) |
-| `exclamationmark.triangle` + `v6 ?` | misto (alguns ligados, outros desligados) |
-| `questionmark.circle` + `v6 ?` | desconhecido (erro ao ler o `networksetup`) |
+| `IPv6` | IPv6 ligado (Automatic ou Link-local) em todos os serviços gerenciados |
+| `IPv6 off` | IPv6 desligado (Off) |
+| `IPv6 ?` | misto (alguns ligados, outros desligados) |
+| `IPv6 ?` | desconhecido (erro ao ler o `networksetup`) |
 
 Clicar abre o menu: chave **IPv6** com uma linha explicando o estado ("Ligado: sua conexão usa IPv4 e IPv6",
 "Desligado: só IPv4. Útil com VPN para evitar vazamentos", "Parcial: desligado em algumas redes"), **Suas redes**

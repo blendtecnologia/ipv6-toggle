@@ -1,7 +1,7 @@
 // IPv6 Toggle — extensão GNOME Shell (45–50, módulos ESM).
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Samuel Edson / Blend Tecnologia
-// Clique esquerdo no ícone: liga/desliga IPv6. Clique direito: menu.
+// Na barra: só o texto "IPv6" / "IPv6 off" / "IPv6 ?" (sem ícone). Clique esquerdo: liga/desliga. Clique direito: menu.
 // Toda a lógica de rede fica em bin/ipv6-toggle (bash + nmcli, sem sudo); os textos ficam em ui.js.
 
 import GObject from 'gi://GObject';
@@ -40,23 +40,14 @@ class Ipv6Indicator extends PanelMenu.Button {
         this._lastStatus = {conns: [], vpnifs: [], warnings: []};
         this._lastError = null;
 
-        this._icons = {};
-        for (const s of ['on', 'off', 'mixed']) {
-            this._icons[s] = Gio.icon_new_for_string(
-                GLib.build_filenamev([ext.path, 'icons', `ipv6-${s}-symbolic.svg`]));
-        }
-
-        // --- painel ---
-        const box = new St.BoxLayout({style_class: 'panel-status-menu-box'});
-        this._icon = new St.Icon({gicon: this._icons.mixed, style_class: 'system-status-icon'});
+        // --- painel: só texto, sem ícone ---
         this._label = new St.Label({
-            text: 'v6',
+            text: UI.stateInfo('unknown').panelLabel,
             style_class: 'ipv6-toggle-label',
             y_align: Clutter.ActorAlign.CENTER,
         });
-        box.add_child(this._icon);
-        box.add_child(this._label);
-        this.add_child(box);
+        this.add_child(this._label);
+        this.add_style_class_name('ipv6-toggle-mixed');
         this.accessible_name = UI.accessibleName('unknown');
 
         // --- menu ---
@@ -245,7 +236,6 @@ class Ipv6Indicator extends PanelMenu.Button {
         for (const c of STATE_CLASSES)
             this.remove_style_class_name(c);
         this.add_style_class_name(info.styleClass);
-        this._icon.gicon = this._icons[info.icon];
         this._label.text = info.panelLabel;
         this.accessible_name = UI.accessibleName(this._state);
 

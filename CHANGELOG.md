@@ -7,6 +7,13 @@ do metadata (exigido pelo GNOME) segue à parte: 1 = 1.0.0.
 
 ## [Não lançado]
 
+### Barra superior só com texto (Linux e macOS)
+- Linux: o indicador mostra só o texto **IPv6** (ligado), **IPv6 off** (desligado, esmaecido) ou **IPv6 ?**
+  (parcial/desconhecido, neutro). Sem ícone nem globo cortado. Removidos `icons/` e o check de SVG do lint;
+  `check-pack.sh` agora confere que o zip não tem `icons/`.
+- macOS: o `MenuBarExtra` mostra só o mesmo texto; removido `UIText.symbolName`.
+- Windows: sem mudança. A bandeja do Windows exige um ícone, então continua o ícone **v6**.
+
 ## [1.0.0] - 2026-12-08
 
 Primeira release pública, com pacotes para Linux, macOS e Windows em

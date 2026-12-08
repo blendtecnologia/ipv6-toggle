@@ -27,24 +27,21 @@ export const STATES = {
     enabled: {
         title: 'IPv6 ligado',
         explanation: 'Ligado: sua conexão usa IPv4 e IPv6',
-        panelLabel: 'v6',
-        icon: 'on',
+        panelLabel: 'IPv6',
         styleClass: 'ipv6-toggle-on',
         switchOn: true,
     },
     disabled: {
         title: 'IPv6 desligado',
         explanation: 'Desligado: só IPv4. Útil com VPN para evitar vazamentos',
-        panelLabel: 'v6 off',
-        icon: 'off',
+        panelLabel: 'IPv6 off',
         styleClass: 'ipv6-toggle-off',
         switchOn: false,
     },
     mixed: {
         title: 'IPv6 parcial',
         explanation: 'Parcial: desligado em algumas redes',
-        panelLabel: 'v6 ?',
-        icon: 'mixed',
+        panelLabel: 'IPv6 ?',
         styleClass: 'ipv6-toggle-mixed',
         // ainda há IPv6 ativo em parte das redes: o interruptor aparece ligado e, ao virar, desliga tudo
         switchOn: true,
@@ -52,8 +49,7 @@ export const STATES = {
     unknown: {
         title: 'IPv6',
         explanation: 'Não foi possível ler o estado. Veja os detalhes técnicos.',
-        panelLabel: 'v6 ?',
-        icon: 'mixed',
+        panelLabel: 'IPv6 ?',
         styleClass: 'ipv6-toggle-mixed',
         switchOn: false,
     },

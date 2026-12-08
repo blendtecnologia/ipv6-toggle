@@ -12,11 +12,13 @@ Para que serve: muitas VPNs corporativas em túnel completo (FortiClient e simil
 Com o IPv6 ligado no Wi-Fi ou no cabo, o tráfego IPv6 pode sair **por fora** da VPN. Desligar o IPv6 nas
 interfaces físicas fecha esse vazamento sem derrubar a VPN, e um clique liga tudo de novo.
 
-| Ícone | Estado |
+| Na barra | Estado |
 |---|---|
-| **v6** normal | IPv6 ligado |
-| **v6 off** / riscado | IPv6 desligado |
-| **v6 ?** / âmbar | parcial: ligado em algumas interfaces e desligado em outras |
+| **IPv6** | IPv6 ligado |
+| **IPv6 off** (esmaecido) | IPv6 desligado |
+| **IPv6 ?** | parcial: ligado em algumas interfaces e desligado em outras |
+
+No Linux e no macOS a barra mostra só o texto, sem ícone. No Windows a bandeja exige um ícone, então lá continua o ícone **v6**.
 
 ## Download
 
