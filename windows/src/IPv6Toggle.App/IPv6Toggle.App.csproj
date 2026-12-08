@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>IPv6Toggle</AssemblyName>
+    <RootNamespace>IPv6Toggle.App</RootNamespace>
+    <ApplicationIcon>..\..\assets\ipv6toggle.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Description>Liga e desliga o IPv6 com um clique, pela área de notificação.</Description>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- publish: exe único autocontido (WinForms não suporta trimming no .NET 8) -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\IPv6Toggle.Core\IPv6Toggle.Core.csproj" />
+  </ItemGroup>
+</Project>

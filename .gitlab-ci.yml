@@ -27,3 +27,14 @@
 #     paths: [macos/dist/*.zip]
 #   rules:
 #     - changes: [macos/**/*]
+#
+# windows:
+#   stage: test
+#   tags: [saas-windows-medium-amd64]   # runner Windows do GitLab.com (beta) ou um runner Windows próprio
+#   script:
+#     - cd windows
+#     - ./build.ps1 -Configuration Release   # precisa do .NET 8 SDK no runner
+#   artifacts:
+#     paths: [windows/artifacts/*.zip, windows/artifacts/*.sha256]
+#   rules:
+#     - changes: [windows/**/*]

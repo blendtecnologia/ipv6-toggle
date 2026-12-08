@@ -1,0 +1,62 @@
+# Este arquivo fica na RAIZ do repositório (.github/workflows/windows.yml);
+# o código do Windows fica em windows/. Não publica nada: só compila, testa e anexa o zip como artefato.
+name: Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
+  pull_request:
+    paths:
+      - 'windows/**'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # restore + build + testes xUnit + publish (win-x64, autocontido, arquivo único) + zip + sha256
+      - name: Build, testes e pacote
+        run: ./build.ps1 -Configuration Release
+
+      - name: Teste de fumaça do exe (modo helper, sem interface)
+        run: |
+          $exe = (Resolve-Path artifacts/publish/IPv6Toggle.exe).Path
+          # argumentos inválidos devem ser recusados com código 2 (valida que o exe de arquivo único inicia)
+          $p = Start-Process -FilePath $exe -ArgumentList '--apply','toggle','--if','1' -Wait -PassThru
+          if ($p.ExitCode -ne 2) { throw "Esperado código 2, veio $($p.ExitCode)" }
+          Write-Host 'OK: argumentos inválidos recusados (2)'
+
+      # ifIndex bem formado mas inexistente: o helper lê os adaptadores reais (script PowerShell) e recusa (4).
+      # continue-on-error: depende do runner ser administrador e de listar adaptadores; serve de sinal, não de bloqueio.
+      - name: Teste de fumaça da leitura de adaptadores
+        continue-on-error: true
+        run: |
+          $exe = (Resolve-Path artifacts/publish/IPv6Toggle.exe).Path
+          $p = Start-Process -FilePath $exe -ArgumentList '--apply','off','--if','999999' -Wait -PassThru
+          Write-Host "código de saída: $($p.ExitCode) (4 = leu os adaptadores e recusou o ifIndex inexistente)"
+          if ($p.ExitCode -ne 4) { throw "Esperado 4, veio $($p.ExitCode)" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IPv6Toggle-windows-x64
+          path: |
+            windows/artifacts/IPv6Toggle-*.zip
+            windows/artifacts/IPv6Toggle-*.zip.sha256
+          if-no-files-found: error

@@ -6,12 +6,14 @@ Nada foi publicado: não há remoto configurado e nenhum push foi feito.
 1. Crie o projeto vazio (sem README/LICENSE gerados) e adicione o remoto:
    `git remote add origin <url>` → `git push -u origin main`.
 2. **GitHub**: os workflows em `.github/workflows/` passam a rodar sozinhos (`macos-latest` para o app,
-   `ubuntu-latest` para a extensão). **GitLab**: descomente `.gitlab-ci.yml` e confira as tags dos runners
+   `ubuntu-latest` para a extensão, `windows-latest` para o app do Windows). **GitLab**: descomente `.gitlab-ci.yml` e confira as tags dos runners
    (macOS exige runner macOS).
 3. Em `linux/ipv6-toggle@blendtecnologia.com.br/metadata.json`, adicione `"url": "<url do repositório>"`
    (o extensions.gnome.org usa esse campo) e, se quiser, ajuste o autor/e-mail dos commits.
 4. Releases: anexe `linux/dist/ipv6-toggle@blendtecnologia.com.br.shell-extension.zip`,
-   `linux/dist/ipv6-toggle-helper-1.tar.gz` e `macos/dist/IPv6Toggle-1-macos.zip`.
+   `linux/dist/ipv6-toggle-helper-1.tar.gz`, `macos/dist/IPv6Toggle-1-macos.zip` e
+   `windows/artifacts/IPv6Toggle-1.0.0-win-x64.zip` (+ `.sha256`; gerado por `make -C windows zip` ou pelo
+   artefato do workflow `windows.yml`).
 
 ## extensions.gnome.org (Linux)
 * Conta em extensions.gnome.org → "Upload Extension" com o zip do `make -C linux pack`.
@@ -28,3 +30,9 @@ Nada foi publicado: não há remoto configurado e nenhum push foi feito.
 * Distribuição "limpa": assinar com **Developer ID Application** e notarizar (`macos/notarize.sh`,
   usa a conta Apple Developer que o Samuel já tem). Não está na App Store (precisaria de sandbox,
   incompatível com `networksetup` como admin).
+
+## Windows
+* Distribuição para amigos sem assinatura: zip + aviso do SmartScreen ("Mais informações → Executar assim mesmo";
+  ver `windows/README.md`). Publique o `.sha256` junto.
+* Distribuição "limpa": assinar o `.exe` com certificado de assinatura de código (OV/EV ou Azure Trusted Signing)
+  e, depois, enviar um manifesto ao `microsoft/winget-pkgs` apontando para o zip da Release.

@@ -1,14 +1,16 @@
 # Changelog
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
-Linux e macOS têm versões independentes: Linux = campo `version` de
-`linux/ipv6-toggle@blendtecnologia.com.br/metadata.json`; macOS = arquivo `macos/VERSION`.
+Cada plataforma tem versão independente: Linux = campo `version` de
+`linux/ipv6-toggle@blendtecnologia.com.br/metadata.json`; macOS = arquivo `macos/VERSION`;
+Windows = `<Version>` em `windows/Directory.Build.props`.
 
 ## [Não lançado]
 
 ### Repositório
 - Monorepo: extensão GNOME movida para `linux/` (com `git mv`, histórico preservado); nova pasta `macos/`.
 - Makefile, README e LICENSE na raiz; workflows de CI (GitHub Actions) e `.gitlab-ci.yml` comentado.
+- Nova pasta `windows/`, alvos `windows-*` no Makefile raiz e workflow `.github/workflows/windows.yml`.
 
 ### macOS 1 (novo)
 - App de barra de menus em Swift/SwiftUI (`MenuBarExtra`, macOS 13+), bundle `br.com.blendtecnologia.ipv6toggle`, `LSUIElement`.
@@ -20,6 +22,19 @@ Linux e macOS têm versões independentes: Linux = campo `version` de
 - "Abrir no login" via `SMAppService.mainApp`.
 - `build.sh` (swift build + .app + assinatura ad-hoc + zip), `notarize.sh` (não testado).
 - 26 testes XCTest (parse, plano, escape, controlador com runner falso); rodam no Linux.
+
+### Windows 1.0.0 (novo)
+- App de bandeja (área de notificação) em C# .NET 8 / WinForms, Windows 10/11 x64; ícone "v6" desenhado por
+  código (verde ligado, cinza com risco desligado, âmbar parcial).
+- Clique esquerdo alterna; menu com estado por adaptador, Ligar, Desligar, Restaurar estado original,
+  Iniciar com o Windows (`HKCU\...\Run`) e Sair.
+- Lê a binding `ms_tcpip6` só de adaptadores físicos conectados (`Get-NetAdapter -Physical`); virtuais
+  (Hyper-V, WSL, VPN) só via `%LOCALAPPDATA%\IPv6Toggle\config.json`.
+- Alterna com `Enable/Disable-NetAdapterBinding` por um helper elevado (o próprio exe com `--apply on|off --if <ifIndex>`,
+  UAC via `runas`), que aceita só números e revalida contra os adaptadores reais. Não usa `DisabledComponents`.
+- Guarda o estado original em `%LOCALAPPDATA%\IPv6Toggle\original-state.json`.
+- Biblioteca `IPv6Toggle.Core` com 79 testes xUnit; `build.ps1`, `Makefile` (cross-compile no Linux),
+  exe único autocontido + zip + SHA-256. Ainda não executado num Windows real.
 
 ## [Linux 1] — 2026-12-07
 

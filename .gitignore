@@ -4,6 +4,12 @@ dist/
 *.zip
 *.tar.gz
 *.app/
+# .NET (windows/; também em windows/.gitignore). Não usar "bin/" solto: linux/…/bin/ é versionado.
+windows/**/bin/
+windows/**/obj/
+windows/artifacts/
+*.user
+.vs/
 # temporários
 *~
 *.swp
