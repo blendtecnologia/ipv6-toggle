@@ -6,11 +6,11 @@ App de **barra de menus** (macOS 13 Ventura ou mais novo) que liga/desliga o IPv
 físicos (Wi-Fi, Ethernet, adaptadores USB/Thunderbolt) e mostra o estado. Swift + SwiftUI (`MenuBarExtra`),
 sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggle`.
 
-> ⚠️ **Status honesto:** escrito e testado **no Linux, sem um Mac**. A parte lógica (módulo `IPv6Core`) compila e
-> passa em 26 testes XCTest no Linux. **Não foram compilados nem executados em macOS:** a interface SwiftUI
-> (`Sources/IPv6Toggle/App.swift`), o `build.sh`/`notarize.sh`, a assinatura e o `SMAppService`.
-> Espere pequenos ajustes no primeiro build no Mac — e o formato exato da saída do `networksetup` em versões
-> reais do macOS ainda precisa ser conferido (os testes usam saídas de exemplo, escritas de memória do formato conhecido).
+> ⚠️ **Status honesto:** **ainda não foi usado num Mac de verdade.** No CI (macOS do GitHub), o app compila como
+> binário universal (arm64 + x86_64), passa nos 26 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina
+> (ad-hoc) o `.app`. **Não testados:** a interface SwiftUI em uso, o diálogo de administrador, o `SMAppService` e o
+> `notarize.sh`. O formato exato da saída do `networksetup` em Macs reais ainda precisa ser conferido: os testes usam
+> saídas de exemplo.
 
 ## Como aparece
 
@@ -68,8 +68,8 @@ Requisitos: macOS 13+, Xcode 15+ ou Command Line Tools (`xcode-select --install`
 ```bash
 cd macos
 swift test                    # 26 testes da lógica (também roda no Linux)
-./build.sh                    # → dist/IPv6Toggle.app e dist/IPv6Toggle-1-macos.zip (universal arm64+x86_64, assinatura ad-hoc)
-ARCHS=arm64 ./build.sh        # mais rápido, só Apple Silicon
+./build.sh                    # → dist/IPv6Toggle.app e dist/IPv6Toggle-1.0.0-macos-universal.zip (arm64+x86_64, assinatura ad-hoc)
+ARCHS=arm64 ./build.sh        # mais rápido, só Apple Silicon (→ IPv6Toggle-1.0.0-macos-arm64.zip)
 open dist/IPv6Toggle.app
 ```
 (Na raiz do monorepo: `make macos-test`, `make macos-app`.) Também dá para abrir a pasta `macos/` no Xcode
@@ -80,7 +80,8 @@ versão do arquivo `VERSION`), assina com `codesign -s -` (ad-hoc) e gera o zip 
 
 ## Para os amigos: instalar o zip (app não notarizado)
 
-1. Baixe `IPv6Toggle-1-macos.zip`, descompacte e arraste `IPv6Toggle.app` para `/Applications`.
+1. Baixe [`IPv6Toggle-1.0.0-macos-universal.zip`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/IPv6Toggle-1.0.0-macos-universal.zip)
+   da [última release](https://github.com/blendtecnologia/ipv6-toggle/releases/latest), descompacte e arraste `IPv6Toggle.app` para `/Applications`.
 2. Como o app **não é notarizado**, o Gatekeeper vai bloquear na primeira vez. Escolha **um** destes:
    * **Botão direito no app > Abrir > Abrir** (confirme o aviso); ou
    * Ajustes do Sistema > Privacidade e Segurança > "Abrir mesmo assim" (aparece após a primeira tentativa); ou
@@ -95,7 +96,7 @@ Para distribuir sem avisos (conta Apple Developer paga):
 ```bash
 xcrun notarytool store-credentials "ipv6toggle-notary" \
   --apple-id SEU@ID --team-id TEAMID --password SENHA_ESPECIFICA_DE_APP
-SIGN_IDENTITY="Developer ID Application: Samuel Silva (TEAMID)" \
+SIGN_IDENTITY="Developer ID Application: Samuel Edson (TEAMID)" \
 NOTARY_PROFILE=ipv6toggle-notary NOTARIZE=1 ./build.sh
 ```
 `notarize.sh` envia o zip (`notarytool submit --wait`), grampeia o ticket (`stapler staple`), refaz o zip e roda `spctl --assess`.

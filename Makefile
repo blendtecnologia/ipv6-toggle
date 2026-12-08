@@ -5,13 +5,21 @@
 #   make macos-<alvo>                 → make -C macos <alvo>   (ex.: make macos-test; macos-app só no Mac)
 #   make windows-<alvo>               → make -C windows <alvo> (ex.: make windows-test, make windows-zip; cross-compila, não executa)
 
-.PHONY: all test lint pack clean test-linux test-macos test-windows
+.PHONY: all test lint pack clean test-linux test-macos test-windows check-version
 
 all: lint test pack
 
-lint:
+lint: check-version
 	$(MAKE) -C linux lint
 	$(MAKE) -C macos lint
+
+# As três plataformas precisam ter a mesma versão (o release.yml também confere).
+check-version:
+	@w=$$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/Directory.Build.props); \
+	 m=$$(tr -d '[:space:]' < macos/VERSION); \
+	 l=$$(python3 -c 'import json;print(json.load(open("linux/ipv6-toggle@blendtecnologia.com.br/metadata.json"))["version-name"])'); \
+	 if [ "$$w" = "$$m" ] && [ "$$m" = "$$l" ]; then echo "versão $$w ok (linux, macos, windows)"; \
+	 else echo "versões diferentes: windows=$$w macos=$$m linux=$$l" >&2; exit 1; fi
 
 test: test-linux test-macos test-windows
 

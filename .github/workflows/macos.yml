@@ -14,14 +14,14 @@ jobs:
       run:
         working-directory: macos
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Versão do Swift
         run: swift --version
       - name: Testes (XCTest)
         run: swift test
       - name: Compilar app e gerar zip (assinatura ad-hoc)
         run: ./build.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: IPv6Toggle-macos
           path: macos/dist/*.zip

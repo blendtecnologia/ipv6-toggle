@@ -11,10 +11,10 @@ jobs:
   lint-test-pack:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y shellcheck zip
       - run: make -C linux lint pack test
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ipv6-toggle-gnome-extension
           path: linux/dist/*.zip

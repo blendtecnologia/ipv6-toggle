@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# © 2026 Samuel Silva / Blend Tecnologia
+# © 2026 Samuel Edson / Blend Tecnologia
 #
 # Build no Linux/macOS (cross-compila para Windows; nada aqui executa o app).
 # Requer o .NET 8 SDK. Para Windows use build.ps1.
 #   make test      testes da biblioteca (xUnit)
 #   make build     compila tudo (o app WinForms usa EnableWindowsTargeting)
 #   make publish   artifacts/publish/IPv6Toggle.exe (win-x64, autocontido, arquivo único)
-#   make zip       artifacts/IPv6Toggle-<versão>-win-x64.zip (+ .sha256)
+#   make zip       artifacts/IPv6Toggle-<versão>-windows-x64.zip (+ .sha256)
 #   make icon      regenera assets/ipv6toggle.ico (Python + Pillow)
 #   make clean
 
@@ -14,7 +14,7 @@ DOTNET  ?= dotnet
 CONFIG  ?= Release
 RID     ?= win-x64
 VERSION := $(shell sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
-ZIP     := artifacts/IPv6Toggle-$(VERSION)-$(RID).zip
+ZIP     := artifacts/IPv6Toggle-$(VERSION)-windows-$(subst win-,,$(RID)).zip
 
 .PHONY: all restore build test publish zip icon clean
 all: test zip

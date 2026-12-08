@@ -4,7 +4,8 @@ SRC     := $(UUID)
 DIST    := dist
 ZIP     := $(DIST)/$(UUID).shell-extension.zip
 VERSION := $(shell python3 -c 'import json;print(json.load(open("$(SRC)/metadata.json"))["version"])')
-HELPER_TGZ := $(DIST)/ipv6-toggle-helper-$(VERSION).tar.gz
+VERSION_NAME := $(shell python3 -c 'import json;m=json.load(open("$(SRC)/metadata.json"));print(m.get("version-name", m["version"]))')
+HELPER_TGZ := $(DIST)/ipv6-toggle-helper-$(VERSION_NAME).tar.gz
 EXT_FILES := $(shell find $(SRC) -type f | sort)
 SHELL_SCRIPTS := install.sh uninstall.sh $(SRC)/bin/ipv6-toggle helper/install-helper.sh \
                  helper/uninstall-helper.sh helper/ipv6-toggle-helper tests/run-tests.sh tests/fake-nmcli tests/check-pack.sh
@@ -27,7 +28,7 @@ pack: $(ZIP)
 # Auxiliar de kernel: fica FORA do zip da extensão e é instalado à parte (sudo).
 pack-helper:
 	@mkdir -p $(DIST)
-	tar -czf $(HELPER_TGZ) --transform 's,^helper,ipv6-toggle-helper-$(VERSION),' helper
+	tar -czf $(HELPER_TGZ) --transform 's,^helper,ipv6-toggle-helper-$(VERSION_NAME),' helper
 	@echo "Gerado $(HELPER_TGZ)"
 
 install: pack
@@ -42,7 +43,7 @@ test:
 
 lint:
 	shellcheck -S warning $(SHELL_SCRIPTS)
-	python3 -c 'import json,sys; m=json.load(open("$(SRC)/metadata.json")); assert m["uuid"]=="$(UUID)", m["uuid"]; assert isinstance(m["version"], int); print("metadata.json ok")'
+	python3 -c 'import json,re,sys; m=json.load(open("$(SRC)/metadata.json")); assert m["uuid"]=="$(UUID)", m["uuid"]; assert isinstance(m["version"], int); assert m.get("url","").startswith("https://"); assert re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", m.get("version-name","")); print("metadata.json ok")'
 	python3 -c 'import glob,xml.dom.minidom as x; [x.parse(f) for f in glob.glob("$(SRC)/icons/*.svg")+glob.glob("helper/*.policy")]; print("svg/policy ok")'
 	@if command -v gjs >/dev/null; then \
 	  gjs -c "const s=new TextDecoder().decode(imports.gi.GLib.file_get_contents('$(SRC)/extension.js')[1]).replace(/^import .*$$/mg,'').replace(/^export default /m,''); new Function(s); print('extension.js ok (gjs)');"; \

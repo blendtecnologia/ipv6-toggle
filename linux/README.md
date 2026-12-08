@@ -1,11 +1,11 @@
 # IPv6 Toggle — Linux (GNOME)
 
-> Parte do monorepo [IPv6 Toggle](../README.md). Versão macOS: [../macos/README.md](../macos/README.md).
+> Parte do monorepo [IPv6 Toggle](../README.md). Versões macOS e Windows: [../macos/README.md](../macos/README.md), [../windows/README.md](../windows/README.md).
 > Os comandos abaixo assumem que você está dentro de `linux/`.
 
 Extensão GNOME Shell que põe um ícone na barra superior para **ligar/desligar o IPv6 com um clique**
 e mostra o estado atual. UUID: `ipv6-toggle@blendtecnologia.com.br` · GNOME Shell 45–50 ·
-Licença GPL-2.0-or-later · © 2026 Samuel Silva / Blend Tecnologia.
+Licença GPL-2.0-or-later · © 2026 Samuel Edson / Blend Tecnologia.
 
 | Ícone / texto | Significado |
 |---|---|
@@ -20,12 +20,18 @@ Licença GPL-2.0-or-later · © 2026 Samuel Silva / Blend Tecnologia.
 
 ## Para os amigos: instalar o zip
 
+Baixe da [última release](https://github.com/blendtecnologia/ipv6-toggle/releases/latest):
+[`IPv6Toggle-1.0.0-linux-gnome-extension.zip`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/IPv6Toggle-1.0.0-linux-gnome-extension.zip)
+e, se quiser o auxiliar de kernel,
+[`IPv6Toggle-1.0.0-linux-kernel-helper.tar.gz`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/IPv6Toggle-1.0.0-linux-kernel-helper.tar.gz).
+O zip da release é o mesmo `ipv6-toggle@blendtecnologia.com.br.shell-extension.zip` gerado por `make pack`, só renomeado.
+
 Pré-requisitos: Ubuntu/Fedora com GNOME 45–50 e NetworkManager.
 Testado em Ubuntu 26.04 (GNOME Shell 50, Wayland): o modo NM, sem o auxiliar, desliga o IPv6 e a VPN FortiClient em túnel completo continua conectada.
 
 1. **Instale o zip** (sem sudo):
    ```bash
-   gnome-extensions install --force ipv6-toggle@blendtecnologia.com.br.shell-extension.zip
+   gnome-extensions install --force IPv6Toggle-1.0.0-linux-gnome-extension.zip
    ```
 2. **Saia da sessão e entre de novo** (no Wayland o GNOME só enxerga extensões novas após novo login):
    ```bash
@@ -42,10 +48,12 @@ Testado em Ubuntu 26.04 (GNOME Shell 50, Wayland): o modo NM, sem o auxiliar, de
    gsettings set org.gnome.shell disable-user-extensions false
    ```
    (Ou ative "Extensões" no app *Gerenciador de Extensões*.)
-5. **Opcional — auxiliar de kernel (modo híbrido, pede sudo uma vez)**: baixe a pasta `helper/`
-   deste repositório (ou o `ipv6-toggle-helper-1.tar.gz` gerado por `make pack-helper`) e rode:
+5. **Opcional — auxiliar de kernel (modo híbrido, pede sudo uma vez)**: use o tar.gz da release
+   (é o `ipv6-toggle-helper-1.0.0.tar.gz` gerado por `make pack-helper`) ou a pasta `helper/` deste repositório:
    ```bash
-   ./helper/install-helper.sh
+   tar -xzf IPv6Toggle-1.0.0-linux-kernel-helper.tar.gz
+   cd ipv6-toggle-helper-1.0.0 && ./install-helper.sh
+   # ou, a partir do repositório: ./helper/install-helper.sh
    ```
 6. **Desinstalar**:
    ```bash
@@ -53,7 +61,7 @@ Testado em Ubuntu 26.04 (GNOME Shell 50, Wayland): o modo NM, sem o auxiliar, de
    bash ~/.local/share/gnome-shell/extensions/ipv6-toggle@blendtecnologia.com.br/bin/ipv6-toggle restore-all
    gnome-extensions uninstall ipv6-toggle@blendtecnologia.com.br
    rm -rf ~/.config/ipv6-toggle ~/.local/state/ipv6-toggle
-   ./helper/uninstall-helper.sh     # só se instalou o auxiliar (pede sudo)
+   ./helper/uninstall-helper.sh     # só se instalou o auxiliar (pede sudo); na pasta do tar.gz: ./uninstall-helper.sh
    ```
 
 ### Modo NM × modo híbrido

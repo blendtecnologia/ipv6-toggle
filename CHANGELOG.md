@@ -1,13 +1,33 @@
 # Changelog
 
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
-Cada plataforma tem versão independente: Linux = campo `version` de
-`linux/ipv6-toggle@blendtecnologia.com.br/metadata.json`; macOS = arquivo `macos/VERSION`;
-Windows = `<Version>` em `windows/Directory.Build.props`.
+A partir da 1.0.0, as três plataformas usam a **mesma versão**: `<Version>` em `windows/Directory.Build.props`,
+`macos/VERSION` e `version-name` em `linux/ipv6-toggle@blendtecnologia.com.br/metadata.json`. O campo inteiro `version`
+do metadata (exigido pelo GNOME) segue à parte: 1 = 1.0.0.
 
 ## [Não lançado]
 
-### Windows (correção)
+## [1.0.0] - 2026-12-08
+
+Primeira release pública, com pacotes para Linux, macOS e Windows em
+https://github.com/blendtecnologia/ipv6-toggle/releases/tag/v1.0.0.
+
+### Release e distribuição
+- Workflow `release.yml` (tag `v*` ou manual): extensão GNOME (zip) + auxiliar de kernel (tar.gz) no Ubuntu,
+  app macOS universal com assinatura ad-hoc (zip), exe Windows x64 autocontido (zip), `SHA256SUMS.txt` e Release
+  com notas em português (`.github/release-notes.md`). Confere que as três plataformas têm a mesma versão da tag.
+- Nomes fixos dos assets: `IPv6Toggle-1.0.0-linux-gnome-extension.zip`, `IPv6Toggle-1.0.0-linux-kernel-helper.tar.gz`,
+  `IPv6Toggle-1.0.0-macos-universal.zip`, `IPv6Toggle-1.0.0-windows-x64.zip`, `SHA256SUMS.txt`.
+- README raiz para quem vai baixar: seção Download (links `/releases/latest/download/...`), instalação rápida
+  por plataforma, status honesto dos testes e badges dos workflows.
+- Versão unificada em 1.0.0: `macos/VERSION` 1 → 1.0.0; `metadata.json` ganha `version-name` "1.0.0" e `url`;
+  tar.gz do auxiliar passa a `ipv6-toggle-helper-1.0.0.tar.gz`; zips locais: `IPv6Toggle-1.0.0-macos-universal.zip`
+  e `IPv6Toggle-1.0.0-windows-x64.zip`.
+- Actions atualizadas para versões em Node.js 24: `checkout@v7`, `setup-dotnet@v6`, `upload-artifact@v7`,
+  `download-artifact@v8`.
+- Autoria: "Samuel Edson / Blend Tecnologia" em licença, metadados e READMEs.
+
+### Windows (correção antes do lançamento)
 - `app.manifest` tinha `--` dentro de um comentário XML (inválido): o Windows recusava iniciar o exe
   ("side-by-side configuration is incorrect"), detectado pelo teste de fumaça do CI. Manifesto corrigido (só ASCII)
   e novo teste `AppManifestTests` que valida o XML em qualquer SO.
@@ -17,7 +37,7 @@ Windows = `<Version>` em `windows/Directory.Build.props`.
 - Makefile, README e LICENSE na raiz; workflows de CI (GitHub Actions) e `.gitlab-ci.yml` comentado.
 - Nova pasta `windows/`, alvos `windows-*` no Makefile raiz e workflow `.github/workflows/windows.yml`.
 
-### macOS 1 (novo)
+### macOS (novo)
 - App de barra de menus em Swift/SwiftUI (`MenuBarExtra`, macOS 13+), bundle `br.com.blendtecnologia.ipv6toggle`, `LSUIElement`.
 - Lê `networksetup -listnetworkserviceorder / -listallnetworkservices / -getinfo`; ignora VPNs, bridges,
   serviços desabilitados e serviços com IPv6 manual.
@@ -28,7 +48,7 @@ Windows = `<Version>` em `windows/Directory.Build.props`.
 - `build.sh` (swift build + .app + assinatura ad-hoc + zip), `notarize.sh` (não testado).
 - 26 testes XCTest (parse, plano, escape, controlador com runner falso); rodam no Linux.
 
-### Windows 1.0.0 (novo)
+### Windows (novo)
 - App de bandeja (área de notificação) em C# .NET 8 / WinForms, Windows 10/11 x64; ícone "v6" desenhado por
   código (verde ligado, cinza com risco desligado, âmbar parcial).
 - Clique esquerdo alterna; menu com estado por adaptador, Ligar, Desligar, Restaurar estado original,

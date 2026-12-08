@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
-# © 2026 Samuel Silva / Blend Tecnologia
+# © 2026 Samuel Edson / Blend Tecnologia
 <#
 .SYNOPSIS
   Compila, testa e empacota o IPv6 Toggle para Windows (exe único autocontido + zip).
@@ -31,7 +31,8 @@ if (-not $version) { throw 'Versão não encontrada em Directory.Build.props' }
 
 $artifacts = Join-Path $PSScriptRoot 'artifacts'
 $publish   = Join-Path $artifacts 'publish'
-$suffix    = if ($FrameworkDependent) { "$Runtime-fd" } else { $Runtime }
+$arch      = $Runtime -replace '^win-', ''
+$suffix    = if ($FrameworkDependent) { "windows-$arch-fd" } else { "windows-$arch" }
 $zipPath   = Join-Path $artifacts "IPv6Toggle-$version-$suffix.zip"
 
 Remove-Item -Recurse -Force $publish -ErrorAction SilentlyContinue

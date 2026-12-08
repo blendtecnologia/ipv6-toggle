@@ -10,8 +10,9 @@ Faz parte do projeto IPv6 Toggle (`br.com.blendtecnologia.ipv6toggle`), que tamb
 | **v6 âmbar** | parcial: ligado em alguns adaptadores e desligado em outros |
 | **? cinza** | nenhum adaptador físico ativo (ou falha ao ler) |
 
-> **Status honesto:** a lógica (leitura do estado, decisão on/off/parcial, validação de argumentos) tem 82 testes automatizados que passam.
-> Já o app em si foi compilado e empacotado em Linux (cross-compile), mas **ainda não foi executado num Windows de verdade**.
+> **Status honesto:** **ainda não foi usado num PC com Windows.** A lógica (leitura do estado, decisão on/off/parcial,
+> validação de argumentos) tem 82 testes automatizados que passam. No CI (Windows do GitHub), o exe é compilado, inicia,
+> recusa argumentos inválidos e lê os adaptadores de verdade. **Não testados:** o ícone na bandeja, o menu, o UAC e a troca real do IPv6.
 > Veja [Limitações](#limitações) e [Como testar](#como-testar-num-pc-com-windows).
 
 ## Requisitos
@@ -21,9 +22,9 @@ Faz parte do projeto IPv6 Toggle (`br.com.blendtecnologia.ipv6toggle`), que tamb
 
 ## Instalar
 
-1. Baixe o `IPv6Toggle-<versão>-win-x64.zip` (da página de Releases ou do artefato do GitHub Actions) e extraia, por exemplo, em `C:\Users\<você>\AppData\Local\Programs\IPv6Toggle\`.
+1. Baixe [`IPv6Toggle-1.0.0-windows-x64.zip`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/IPv6Toggle-1.0.0-windows-x64.zip) da [última release](https://github.com/blendtecnologia/ipv6-toggle/releases/latest) e extraia, por exemplo, em `C:\Users\<você>\AppData\Local\Programs\IPv6Toggle\`.
    Não rode de dentro do zip nem de uma pasta que você apaga depois: a opção "Iniciar com o Windows" grava o caminho do `.exe`.
-2. Opcional, mas recomendado: confira o hash com o arquivo `.sha256` do zip (`Get-FileHash .\IPv6Toggle-*.zip`).
+2. Opcional, mas recomendado: compare `Get-FileHash .\IPv6Toggle-1.0.0-windows-x64.zip` com a linha correspondente do [`SHA256SUMS.txt`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/SHA256SUMS.txt).
 3. Execute `IPv6Toggle.exe`. O ícone aparece na bandeja; se não estiver visível, clique na seta `^` da bandeja e arraste-o para a barra.
 
 ### Aviso do SmartScreen
@@ -95,7 +96,7 @@ Desmarcar a binding `ms_tcpip6` no adaptador é o mesmo que desmarcar "Protocolo
 
 ## Limitações
 
-- **Não testado num Windows real.** Foi compilado e empacotado em Linux, e a lógica pura tem testes; a bandeja, o UAC, os cmdlets e o ícone ainda precisam de um teste em PC.
+- **Não testado num PC real.** Só no CI (compila, testes, o exe inicia e lê os adaptadores); a bandeja, o UAC, a troca do IPv6 e o ícone ainda precisam de um teste em PC.
 - **UAC a cada alternância.** Na versão 1 não há serviço em segundo plano. (Veja o trabalho futuro.)
 - **Se o administrador do UAC for outra conta** (você é usuário padrão e digita a senha de um admin), o helper roda no perfil dele: o `config.json` do *seu* perfil não é visto lá. Adaptadores físicos funcionam normalmente; incluir adaptadores virtuais só funciona se o `config.json` existir também no perfil do administrador. O estado original é salvo pelo app (no seu perfil), não pelo helper.
 - Só adaptadores **conectados** são alternados; um adaptador desconectado (por exemplo, Ethernet sem cabo) fica como está até você restaurar.
@@ -142,7 +143,7 @@ Requer o **.NET 8 SDK**.
 
 ```powershell
 # Windows
-.\build.ps1                       # gera artifacts\IPv6Toggle-<versão>-win-x64.zip (+ .sha256)
+.\build.ps1                       # gera artifacts\IPv6Toggle-<versão>-windows-x64.zip (+ .sha256)
 dotnet test tests\IPv6Toggle.Core.Tests
 ```
 
@@ -154,8 +155,8 @@ make zip
 
 Equivalente manual: `dotnet publish src/IPv6Toggle.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o artifacts/publish`.
 
-O CI (`.github/workflows/windows.yml`, na raiz do repositório) roda `build.ps1` em `windows-latest`, executa os testes, faz um teste de fumaça do `.exe` e anexa o zip como artefato.
+O CI (`.github/workflows/windows.yml`, na raiz do repositório) roda `build.ps1` em `windows-latest`, executa os testes, faz um teste de fumaça do `.exe` e anexa o zip como artefato. A release (`release.yml`) publica o mesmo zip.
 
 ## Licença
 
-GPL-2.0-or-later. © 2026 Samuel Silva / Blend Tecnologia.
+GPL-2.0-or-later. © 2026 Samuel Edson / Blend Tecnologia.

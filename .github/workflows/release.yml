@@ -1,0 +1,191 @@
+# Gera os pacotes das três plataformas e publica a Release no GitHub.
+# Disparo: push de tag v* (ex.: git tag -a v1.0.0 -m "IPv6 Toggle 1.0.0" && git push origin v1.0.0),
+# ou manual (workflow_dispatch): com "tag" vazio só gera os pacotes como artefato (ensaio, sem release).
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag já existente para publicar (ex.: v1.0.0). Vazio = só gerar os pacotes, sem release.'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  # tag a publicar ('' = ensaio) e ref a compilar
+  TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+  REF: ${{ github.ref_type == 'tag' && github.ref || inputs.tag || github.ref }}
+
+jobs:
+  version:
+    name: Versão
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - name: Conferir que todas as plataformas têm a mesma versão
+        id: v
+        shell: bash
+        run: |
+          set -euo pipefail
+          win=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/Directory.Build.props)
+          mac=$(tr -d '[:space:]' < macos/VERSION)
+          lin=$(python3 -c 'import json;print(json.load(open("linux/ipv6-toggle@blendtecnologia.com.br/metadata.json"))["version-name"])')
+          echo "windows=$win macos=$mac linux=$lin tag=${TAG:-(ensaio)}"
+          if [ "$win" != "$mac" ] || [ "$mac" != "$lin" ]; then echo "::error::Versões diferentes entre plataformas"; exit 1; fi
+          if [ -n "$TAG" ] && [ "$TAG" != "v$win" ]; then echo "::error::A tag $TAG não corresponde à versão v$win"; exit 1; fi
+          echo "version=$win" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+  linux:
+    name: Linux (extensão GNOME + auxiliar)
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - run: sudo apt-get update && sudo apt-get install -y shellcheck zip
+      - run: make -C linux lint pack test pack-helper
+      - name: Renomear para os nomes da release
+        run: |
+          mkdir -p out
+          cp linux/dist/ipv6-toggle@blendtecnologia.com.br.shell-extension.zip "out/IPv6Toggle-$VERSION-linux-gnome-extension.zip"
+          cp "linux/dist/ipv6-toggle-helper-$VERSION.tar.gz" "out/IPv6Toggle-$VERSION-linux-kernel-helper.tar.gz"
+          ls -l out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-linux
+          path: out/*
+          if-no-files-found: error
+
+  macos:
+    name: macOS (app universal, assinatura ad-hoc)
+    needs: version
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - name: Testes (XCTest)
+        working-directory: macos
+        run: swift test
+      - name: Compilar .app universal e zip
+        working-directory: macos
+        run: ./build.sh
+      - name: Conferir arquiteturas e assinatura
+        working-directory: macos
+        run: |
+          archs=$(lipo -archs dist/IPv6Toggle.app/Contents/MacOS/IPv6Toggle)
+          echo "arquiteturas: $archs"
+          case "$archs" in *arm64*x86_64*|*x86_64*arm64*) ;; *) echo "::error::não é universal"; exit 1;; esac
+          codesign --verify --strict --verbose=2 dist/IPv6Toggle.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' dist/IPv6Toggle.app/Contents/Info.plist)" = "$VERSION"
+          mkdir -p ../out
+          cp "dist/IPv6Toggle-$VERSION-macos-universal.zip" ../out/
+          ls -l ../out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-macos
+          path: out/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows (exe x64 autocontido)
+    needs: version
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build, testes e zip
+        working-directory: windows
+        run: ./build.ps1 -Configuration Release
+      - name: Teste de fumaça do exe
+        working-directory: windows
+        run: |
+          $p = Start-Process -FilePath (Resolve-Path artifacts/publish/IPv6Toggle.exe).Path -ArgumentList '--apply','toggle','--if','1' -Wait -PassThru
+          if ($p.ExitCode -ne 2) { throw "Esperado código 2, veio $($p.ExitCode)" }
+      - name: Separar o asset
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item "windows/artifacts/IPv6Toggle-$env:VERSION-windows-x64.zip" out/
+          Get-ChildItem out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: Publicar release
+    needs: [version, linux, macos, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: assets
+      - name: SHA256SUMS.txt
+        working-directory: assets
+        run: |
+          sha256sum IPv6Toggle-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          test "$(wc -l < SHA256SUMS.txt)" -eq 4
+      - name: Notas da release
+        run: |
+          sed "s/@VERSION@/$VERSION/g" .github/release-notes.md > notes.md
+          { echo; echo '### SHA-256'; echo; echo '```'; cat assets/SHA256SUMS.txt; echo '```'; } >> notes.md
+          cat notes.md
+      - name: Criar a release (ou atualizar os assets, se já existir)
+        if: env.TAG != ''
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" assets/* --clobber
+          else
+            gh release create "$TAG" assets/* --verify-tag --title "IPv6 Toggle $VERSION" --notes-file notes.md --latest
+          fi
+          gh release view "$TAG"
+      - name: Ensaio (sem tag) — pacotes como artefato
+        if: env.TAG == ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: IPv6Toggle-${{ env.VERSION }}-pacotes-ensaio
+          path: |
+            assets/*
+            notes.md

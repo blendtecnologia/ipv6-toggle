@@ -18,7 +18,11 @@ ARCHS="${ARCHS:-arm64 x86_64}"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 DIST="dist"
 APP="$DIST/$APP_NAME.app"
-ZIP="$DIST/$APP_NAME-$VERSION-macos.zip"
+case "$ARCHS" in
+  "arm64 x86_64"|"x86_64 arm64") ARCH_TAG="universal" ;;
+  *) ARCH_TAG="${ARCHS// /-}" ;;
+esac
+ZIP="$DIST/$APP_NAME-$VERSION-macos-$ARCH_TAG.zip"
 
 ARCH_FLAGS=()
 for a in $ARCHS; do ARCH_FLAGS+=(--arch "$a"); done
