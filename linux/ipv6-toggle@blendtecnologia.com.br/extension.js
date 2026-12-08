@@ -1,6 +1,6 @@
 // IPv6 Toggle — extensão GNOME Shell (45–50, módulos ESM).
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Samuel Silva / Blend Tecnologia
+// Copyright (C) 2026 Samuel Edson / Blend Tecnologia
 // Clique esquerdo no ícone: liga/desliga IPv6. Clique direito: menu com detalhes.
 // Toda a lógica de rede fica em bin/ipv6-toggle (bash + nmcli, sem sudo).
 

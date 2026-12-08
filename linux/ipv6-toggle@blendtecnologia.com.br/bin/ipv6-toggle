@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ipv6-toggle — backend da extensão GNOME "IPv6 Toggle".
 # SPDX-License-Identifier: GPL-2.0-or-later
-# Copyright (C) 2026 Samuel Silva / Blend Tecnologia
+# Copyright (C) 2026 Samuel Edson / Blend Tecnologia
 # Roda como usuário comum (sem sudo). Subcomandos:
 #   status       imprime o estado em linhas chave=valor (lidas pela extensão)
 #   disable      desliga IPv6 (backend nm: ipv6.method=disabled nas conexões de saída ativas)

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// © 2026 Samuel Silva / Blend Tecnologia
+// © 2026 Samuel Edson / Blend Tecnologia
 namespace IPv6Toggle.Core;
 
 /// <summary>Um adaptador de rede como lido do Windows (Get-NetAdapter + Get-NetAdapterBinding).</summary>

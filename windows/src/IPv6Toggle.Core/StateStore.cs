@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// © 2026 Samuel Silva / Blend Tecnologia
+// © 2026 Samuel Edson / Blend Tecnologia
 using System.Text.Json;
 
 namespace IPv6Toggle.Core;

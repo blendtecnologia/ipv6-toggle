@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
-# © 2026 Samuel Silva / Blend Tecnologia
+# © 2026 Samuel Edson / Blend Tecnologia
 """Gera assets/ipv6toggle.ico (ícone do .exe): quadrado verde arredondado com "v6" branco.
 Requer Pillow e uma fonte TrueType bold (DejaVu/Liberation). Uso: python3 tools/make_icon.py"""
 from PIL import Image, ImageDraw, ImageFont

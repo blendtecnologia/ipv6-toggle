@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Copyright (C) 2026 Samuel Silva / Blend Tecnologia
+// Copyright (C) 2026 Samuel Edson / Blend Tecnologia
 import Foundation
 
 private func lines(_ text: String) -> [String] {

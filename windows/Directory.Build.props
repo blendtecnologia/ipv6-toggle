@@ -1,10 +1,10 @@
 <Project>
   <PropertyGroup>
     <Version>1.0.0</Version>
-    <Authors>Samuel Silva</Authors>
+    <Authors>Samuel Edson</Authors>
     <Company>Blend Tecnologia</Company>
     <Product>IPv6 Toggle</Product>
-    <Copyright>© 2026 Samuel Silva / Blend Tecnologia</Copyright>
+    <Copyright>© 2026 Samuel Edson / Blend Tecnologia</Copyright>
     <PackageLicenseExpression>GPL-2.0-or-later</PackageLicenseExpression>
     <LangVersion>12.0</LangVersion>
     <Nullable>enable</Nullable>
