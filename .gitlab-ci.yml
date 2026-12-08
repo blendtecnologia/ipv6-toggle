@@ -1,0 +1,29 @@
+# Equivalente ao GitHub Actions para GitLab — TUDO COMENTADO de propósito (nada é ativado sem remoto).
+# Para usar: descomente e ajuste as tags dos runners (macOS: runners SaaS do GitLab ou um Mac próprio).
+#
+# stages: [test]
+#
+# linux:
+#   stage: test
+#   image: ubuntu:26.04
+#   script:
+#     - apt-get update && apt-get install -y make zip unzip shellcheck git nodejs python3 network-manager
+#     - make -C linux lint pack test
+#   artifacts:
+#     paths: [linux/dist/*.zip]
+#   rules:
+#     - changes: [linux/**/*]
+#
+# macos:
+#   stage: test
+#   tags: [saas-macos-medium-m1]        # runner macOS do GitLab.com (ou a tag do seu Mac)
+#   image: macos-14-xcode-15
+#   script:
+#     - cd macos
+#     - swift --version
+#     - swift test
+#     - ./build.sh
+#   artifacts:
+#     paths: [macos/dist/*.zip]
+#   rules:
+#     - changes: [macos/**/*]

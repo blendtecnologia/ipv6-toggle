@@ -1,8 +1,11 @@
-# saída reconstruível (make pack)
-/dist/
+# saída reconstruível
+dist/
+.build/
 *.zip
 *.tar.gz
+*.app/
 # temporários
 *~
 *.swp
 .tmp/
+.DS_Store

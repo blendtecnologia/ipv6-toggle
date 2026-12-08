@@ -1,0 +1,20 @@
+# Lint, testes e zip da extensão GNOME. Só roda se o repositório for publicado no GitHub.
+name: linux
+on:
+  push:
+    paths: ['linux/**', '.github/workflows/linux.yml']
+  pull_request:
+    paths: ['linux/**', '.github/workflows/linux.yml']
+  workflow_dispatch:
+
+jobs:
+  lint-test-pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y shellcheck zip
+      - run: make -C linux lint pack test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipv6-toggle-gnome-extension
+          path: linux/dist/*.zip

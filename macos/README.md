@@ -1,0 +1,123 @@
+# IPv6 Toggle — macOS
+
+> Parte do monorepo [IPv6 Toggle](../README.md). Versão Linux: [../linux/README.md](../linux/README.md).
+
+App de **barra de menus** (macOS 13 Ventura ou mais novo) que liga/desliga o IPv6 dos serviços de rede
+físicos (Wi-Fi, Ethernet, adaptadores USB/Thunderbolt) e mostra o estado. Swift + SwiftUI (`MenuBarExtra`),
+sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggle`.
+
+> ⚠️ **Status honesto:** escrito e testado **no Linux, sem um Mac**. A parte lógica (módulo `IPv6Core`) compila e
+> passa em 26 testes XCTest no Linux. **Não foram compilados nem executados em macOS:** a interface SwiftUI
+> (`Sources/IPv6Toggle/App.swift`), o `build.sh`/`notarize.sh`, a assinatura e o `SMAppService`.
+> Espere pequenos ajustes no primeiro build no Mac — e o formato exato da saída do `networksetup` em versões
+> reais do macOS ainda precisa ser conferido (os testes usam saídas de exemplo, escritas de memória do formato conhecido).
+
+## Como aparece
+
+| Barra de menus | Significado |
+|---|---|
+| `network` + `v6` | IPv6 ligado (Automatic ou Link-local) em todos os serviços gerenciados |
+| `network.slash` + `v6 off` | IPv6 desligado (Off) |
+| `exclamationmark.triangle` + `v6 ?` | misto (alguns ligados, outros desligados) |
+| `questionmark.circle` + `v6 ?` | desconhecido (erro ao ler o `networksetup`) |
+
+Clicar abre o menu: estado por serviço, **Ligar/Desligar IPv6**, Atualizar, **Abrir no login** e Sair.
+O estado é relido a cada 30 s e ao acordar do repouso.
+
+## Como funciona
+
+* **Leitura** (sem privilégios): `networksetup -listnetworkserviceorder` (nome, porta e dispositivo),
+  `-listallnetworkservices` (asterisco = desabilitado) e `-getinfo <serviço>` (linha `IPv6: Automatic|Off|Manual|Link-local`).
+* **Quais serviços**: habilitados e físicos (dispositivo `enN`). **Ignorados**: serviços desabilitados (`*`),
+  VPNs (FortiClient, L2TP, etc. — sem `enN`), bridges (`bridge0`) e serviços com IPv6 **Manual** (nunca alterados, só listados como "não alterado").
+  Serviços habilitados mas desconectados entram também (assim o IPv6 fica desligado ao plugar o cabo depois).
+* **Desligar**: `networksetup -setv6off <serviço>` em cada serviço gerenciado; antes, grava o método original
+  (`automatic` ou `linkLocal`) em `~/Library/Application Support/IPv6Toggle/original-methods.json`.
+* **Ligar**: restaura o original (`-setv6automatic` / `-setv6LinkLocal`). Serviço que já estava Off antes e sem registro vira Automatic
+  (ligar significa ligar). Registros de serviços que você mudou à mão são descartados.
+* **Estado "desligado"** = todos os serviços gerenciados em Off. Alternar a partir de qualquer outro estado desliga.
+
+### Privilégios (caminho simples e seguro)
+
+Alterar o IPv6 pede administrador. O app faz **uma única chamada** para todos os serviços:
+
+```
+/usr/bin/osascript -e 'on run argv' \
+  -e 'do shell script (item 1 of argv) with prompt (item 2 of argv) with administrator privileges' \
+  -e 'end run' "<script>" "<mensagem>"
+```
+* O AppleScript é **constante**; o script de shell vai como **argumento do processo** (`argv`), nunca interpolado no código AppleScript.
+* O app executa o `osascript` direto com `Process` (sem shell no meio).
+* O script é `x=0; /usr/sbin/networksetup -setv6off 'Nome' || x=1; …; exit $x`: caminho absoluto,
+  cada nome de serviço entre aspas simples POSIX (`'` → `'\''`), nomes com caracteres de controle/quebra de linha são **recusados**.
+  Há teste que passa nomes hostis (`$(…)`, crases, aspas, `;`) por um `/bin/sh` real e confirma que voltam idênticos.
+* Se você cancelar o diálogo, nada muda (o app trata o erro `-128`).
+
+**Limitação:** pede a senha de administrador **a cada alternância** (não há cache). Touch ID não é oferecido por esse diálogo.
+
+### Trabalho futuro (não implementado)
+Helper privilegiado instalado via **`SMAppService.daemon`** (LaunchDaemon empacotado em
+`Contents/Library/LaunchDaemons`, comunicação por XPC, validando a assinatura do cliente). Autorizaria uma vez e
+dispensaria a senha a cada clique, mas exige assinatura com Developer ID, aprovação do usuário em Ajustes do
+Sistema > Itens de Login e um serviço XPC cuidadosamente restrito às ações `setv6off/automatic/LinkLocal`.
+
+## Compilar no Mac
+
+Requisitos: macOS 13+, Xcode 15+ ou Command Line Tools (`xcode-select --install`).
+
+```bash
+cd macos
+swift test                    # 26 testes da lógica (também roda no Linux)
+./build.sh                    # → dist/IPv6Toggle.app e dist/IPv6Toggle-1-macos.zip (universal arm64+x86_64, assinatura ad-hoc)
+ARCHS=arm64 ./build.sh        # mais rápido, só Apple Silicon
+open dist/IPv6Toggle.app
+```
+(Na raiz do monorepo: `make macos-test`, `make macos-app`.) Também dá para abrir a pasta `macos/` no Xcode
+(File > Open… escolhendo o `Package.swift`) e rodar o esquema `IPv6Toggle` — mas só o `build.sh` gera o `.app` com `Info.plist`/`LSUIElement`.
+
+O `build.sh` roda `swift build -c release`, monta `IPv6Toggle.app` (Info.plist a partir de `Resources/Info.plist`,
+versão do arquivo `VERSION`), assina com `codesign -s -` (ad-hoc) e gera o zip com `ditto`.
+
+## Para os amigos: instalar o zip (app não notarizado)
+
+1. Baixe `IPv6Toggle-1-macos.zip`, descompacte e arraste `IPv6Toggle.app` para `/Applications`.
+2. Como o app **não é notarizado**, o Gatekeeper vai bloquear na primeira vez. Escolha **um** destes:
+   * **Botão direito no app > Abrir > Abrir** (confirme o aviso); ou
+   * Ajustes do Sistema > Privacidade e Segurança > "Abrir mesmo assim" (aparece após a primeira tentativa); ou
+   * no Terminal: `xattr -dr com.apple.quarantine /Applications/IPv6Toggle.app`
+3. O ícone aparece na barra de menus. Ative **Abrir no login** no menu se quiser (o app precisa estar em `/Applications`).
+4. Desinstalar: religue o IPv6 pelo menu, saia do app, apague `IPv6Toggle.app` e `~/Library/Application Support/IPv6Toggle`.
+
+## Notarização (Developer ID)
+
+Para distribuir sem avisos (conta Apple Developer paga):
+
+```bash
+xcrun notarytool store-credentials "ipv6toggle-notary" \
+  --apple-id SEU@ID --team-id TEAMID --password SENHA_ESPECIFICA_DE_APP
+SIGN_IDENTITY="Developer ID Application: Samuel Silva (TEAMID)" \
+NOTARY_PROFILE=ipv6toggle-notary NOTARIZE=1 ./build.sh
+```
+`notarize.sh` envia o zip (`notarytool submit --wait`), grampeia o ticket (`stapler staple`), refaz o zip e roda `spctl --assess`.
+Com Developer ID o build usa `--options runtime --timestamp` (hardened runtime). **Não testado.**
+O app não usa App Sandbox (precisa chamar `networksetup`/`osascript`), então não serve para a Mac App Store.
+
+## Estrutura
+
+```
+macos/
+├── Package.swift            IPv6Core (lib) + IPv6Toggle (app) + IPv6CoreTests
+├── Sources/IPv6Core/        Models, Parsing (funções puras), Planning (plano + escape), Runner, OriginalStore, Controller
+├── Sources/IPv6Toggle/      App.swift (SwiftUI/AppKit; no Linux compila só um stub)
+├── Tests/IPv6CoreTests/     XCTest com saídas de exemplo e runner falso
+├── Resources/Info.plist     bundle id, LSUIElement, macOS 13+
+├── build.sh · notarize.sh · Makefile · VERSION
+```
+
+## Limitações conhecidas
+* Senha de administrador a cada clique (veja "Trabalho futuro").
+* Só atua em serviços físicos `enN`; VPN do próprio macOS e `bridge0` não são tocados. Em túnel completo só IPv4,
+  desligar o IPv6 nos serviços físicos impede vazamento fora da VPN — mas não afeta o IPv6 dentro do túnel.
+* Serviço criado depois (novo adaptador USB) só é coberto no próximo clique/atualização.
+* Sem ícone próprio do app (só aparece na barra de menus, com símbolos SF).
+* Se você mudar o IPv6 por fora (Ajustes do Sistema), o app só percebe na próxima atualização (até 30 s).
