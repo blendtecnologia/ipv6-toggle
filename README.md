@@ -16,7 +16,7 @@ Estado de cada versão:
   plano de mudanças, escape de comandos, estado salvo) compila e passa em 26 testes no Linux; a interface
   SwiftUI e o `build.sh` foram escritos com cuidado, mas não testados. Veja os detalhes no README do macOS.
 * **Windows** — **ainda não foi executada num Windows**. A lógica (parse do `Get-NetAdapterBinding`, estado
-  on/off/parcial, validação dos argumentos do helper elevado) passa em 79 testes xUnit, e o `.exe` é compilado e
+  on/off/parcial, validação dos argumentos do helper elevado) passa em 82 testes xUnit, e o `.exe` é compilado e
   empacotado (cross-compile no Linux); bandeja, UAC e cmdlets ainda não foram testados. Veja o README do Windows.
 
 ## Estrutura

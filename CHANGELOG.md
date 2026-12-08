@@ -7,6 +7,11 @@ Windows = `<Version>` em `windows/Directory.Build.props`.
 
 ## [Não lançado]
 
+### Windows (correção)
+- `app.manifest` tinha `--` dentro de um comentário XML (inválido): o Windows recusava iniciar o exe
+  ("side-by-side configuration is incorrect"), detectado pelo teste de fumaça do CI. Manifesto corrigido (só ASCII)
+  e novo teste `AppManifestTests` que valida o XML em qualquer SO.
+
 ### Repositório
 - Monorepo: extensão GNOME movida para `linux/` (com `git mv`, histórico preservado); nova pasta `macos/`.
 - Makefile, README e LICENSE na raiz; workflows de CI (GitHub Actions) e `.gitlab-ci.yml` comentado.
@@ -33,7 +38,7 @@ Windows = `<Version>` em `windows/Directory.Build.props`.
 - Alterna com `Enable/Disable-NetAdapterBinding` por um helper elevado (o próprio exe com `--apply on|off --if <ifIndex>`,
   UAC via `runas`), que aceita só números e revalida contra os adaptadores reais. Não usa `DisabledComponents`.
 - Guarda o estado original em `%LOCALAPPDATA%\IPv6Toggle\original-state.json`.
-- Biblioteca `IPv6Toggle.Core` com 79 testes xUnit; `build.ps1`, `Makefile` (cross-compile no Linux),
+- Biblioteca `IPv6Toggle.Core` com 82 testes xUnit; `build.ps1`, `Makefile` (cross-compile no Linux),
   exe único autocontido + zip + SHA-256. Ainda não executado num Windows real.
 
 ## [Linux 1] — 2026-12-07

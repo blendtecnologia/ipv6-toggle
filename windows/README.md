@@ -10,7 +10,7 @@ Faz parte do projeto IPv6 Toggle (`br.com.blendtecnologia.ipv6toggle`), que tamb
 | **v6 âmbar** | parcial: ligado em alguns adaptadores e desligado em outros |
 | **? cinza** | nenhum adaptador físico ativo (ou falha ao ler) |
 
-> **Status honesto:** a lógica (leitura do estado, decisão on/off/parcial, validação de argumentos) tem 79 testes automatizados que passam.
+> **Status honesto:** a lógica (leitura do estado, decisão on/off/parcial, validação de argumentos) tem 82 testes automatizados que passam.
 > Já o app em si foi compilado e empacotado em Linux (cross-compile), mas **ainda não foi executado num Windows de verdade**.
 > Veja [Limitações](#limitações) e [Como testar](#como-testar-num-pc-com-windows).
 
@@ -135,7 +135,7 @@ windows/
 ├── src/
 │   ├── IPv6Toggle.Core/           lógica pura (net8.0): parse, política, estado, validação, scripts
 │   └── IPv6Toggle.App/            WinForms: bandeja, UAC (runas), modo helper, autostart, ícones
-└── tests/IPv6Toggle.Core.Tests/   xUnit (79 testes)
+└── tests/IPv6Toggle.Core.Tests/   xUnit (82 testes)
 ```
 
 Requer o **.NET 8 SDK**.

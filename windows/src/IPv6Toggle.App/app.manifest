@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Manifesto do app. Regras: XML valido, sem dois hifens seguidos dentro de comentarios
+     (o Windows recusa o exe com "side-by-side configuration is incorrect"). Teste: AppManifestTests. -->
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
   <assemblyIdentity version="1.0.0.0" name="br.com.blendtecnologia.ipv6toggle" />
-  <!-- asInvoker: o app normal roda sem admin; só o helper (--apply) é relançado com "runas" -->
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+        <!-- asInvoker: o app roda sem admin; so o modo helper e relancado com runas (UAC) -->
         <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>
   <compatibility xmlns="urn:schemas-microsoft-com:compatibility.v1">
     <application>
-      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" /> <!-- Windows 10 e 11 -->
+      <!-- Windows 10 e 11 -->
+      <supportedOS Id="{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}" />
     </application>
   </compatibility>
 </assembly>
