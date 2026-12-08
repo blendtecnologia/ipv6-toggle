@@ -1,4 +1,7 @@
-# IPv6 Toggle
+# IPv6 Toggle — Linux (GNOME)
+
+> Parte do monorepo [IPv6 Toggle](../README.md). Versão macOS: [../macos/README.md](../macos/README.md).
+> Os comandos abaixo assumem que você está dentro de `linux/`.
 
 Extensão GNOME Shell que põe um ícone na barra superior para **ligar/desligar o IPv6 com um clique**
 e mostra o estado atual. UUID: `ipv6-toggle@blendtecnologia.com.br` · GNOME Shell 45–50 ·
@@ -18,6 +21,7 @@ Licença GPL-2.0-or-later · © 2026 Samuel Silva / Blend Tecnologia.
 ## Para os amigos: instalar o zip
 
 Pré-requisitos: Ubuntu/Fedora com GNOME 45–50 e NetworkManager.
+Testado em Ubuntu 26.04 (GNOME Shell 50, Wayland): o modo NM, sem o auxiliar, desliga o IPv6 e a VPN FortiClient em túnel completo continua conectada.
 
 1. **Instale o zip** (sem sudo):
    ```bash
@@ -71,6 +75,7 @@ O modo é escolhido em `~/.config/ipv6-toggle/config` (uma linha, só lida, nunc
 ## Instalar a partir do repositório
 
 ```bash
+cd linux            # (a partir da raiz do monorepo; ou: make linux-install na raiz)
 make install        # gera dist/*.zip e instala com ./install.sh --zip (sem sudo)
 # ou: ./install.sh  # copia direto da pasta
 ```
@@ -95,7 +100,8 @@ Desinstalar: `make uninstall` (ou `./uninstall.sh`; `--keep-user-extensions` man
 | `make test` | testes do backend com `nmcli` e `/proc` falsos + conferência do zip |
 | `make lint` | shellcheck, metadata.json, SVG/polkit XML, sintaxe do extension.js (gjs ou node) |
 
-`dist/` é só saída reconstruível (ignorada no git).
+`dist/` é só saída reconstruível (ignorada no git). Na raiz do monorepo: `make linux-pack`, `make linux-test`, etc.
+Histórico de versões: [../CHANGELOG.md](../CHANGELOG.md).
 
 ## Como funciona
 
