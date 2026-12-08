@@ -3,14 +3,14 @@
 > Parte do monorepo [IPv6 Toggle](../README.md). Versão Linux: [../linux/README.md](../linux/README.md).
 
 App de **barra de menus** (macOS 13 Ventura ou mais novo) que liga/desliga o IPv6 dos serviços de rede
-físicos (Wi-Fi, Ethernet, adaptadores USB/Thunderbolt) e mostra o estado. Swift + SwiftUI (`MenuBarExtra`),
+físicos (Wi-Fi, Ethernet, adaptadores USB/Thunderbolt) e mostra o estado. Swift + AppKit (`NSStatusItem` + `NSMenu` nativo),
 sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggle`.
 
-> ⚠️ **Status honesto:** **ainda não foi usado num Mac de verdade.** No CI (macOS do GitHub), o app compila como
-> binário universal (arm64 + x86_64), passa nos 41 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina
-> (ad-hoc) o `.app`. **Não testados:** a interface SwiftUI em uso, o diálogo de administrador, o `SMAppService` e o
-> `notarize.sh`. O formato exato da saída do `networksetup` em Macs reais ainda precisa ser conferido: os testes usam
-> saídas de exemplo.
+> ⚠️ **Status honesto:** compilado, testado e aberto num Mac real (macOS 27, Apple Silicon), com a leitura do
+> `networksetup` conferida (achou o caso do Wi-Fi em link-local sem a linha `IPv6:`). No CI (macOS do GitHub), compila
+> como binário universal (arm64 + x86_64), passa nos 47 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina
+> (ad-hoc) o `.app`. **Ainda a conferir em uso:** o interruptor do menu com o diálogo de administrador, o `SMAppService`
+> (Abrir no login) e o `notarize.sh`.
 
 ## Como aparece
 
@@ -24,8 +24,13 @@ sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggl
 Só o ícone, colorido e sem texto, desenhado em código (`MenuBarIcon` em `App.swift`) a partir de
 `Sources/IPv6Core/IconGeometry.swift`, que é gerado por `../tools/icon/make_icons.py`.
 
-Clicar abre o menu: chave **IPv6** com uma linha explicando o estado ("Ligado: sua conexão usa IPv4 e IPv6",
-"Desligado: só IPv4. Útil com VPN para evitar vazamentos", "Parcial: desligado em algumas redes"), **Suas redes**
+Clicar abre um menu nativo. A primeira linha é como a do menu de Wi-Fi do macOS: **IPv6** em negrito, um
+**interruptor** (`NSSwitch`) à direita e, embaixo, a explicação do estado ("Ligado: sua conexão usa IPv4 e IPv6",
+"Desligado: só IPv4. Útil com VPN para evitar vazamentos", "Parcial: desligado em algumas redes"). No estado parcial o
+interruptor aparece ligado e a linha diz "Desligue para tirar o IPv6 de todas as redes."; no desconhecido, aparece
+desligado ("Ligue para tentar ativar o IPv6 em todas as redes."). Só o clique do usuário liga ou desliga: atualizar o
+menu pelo código nunca dispara a ação, e se a senha de administrador for cancelada o interruptor volta para onde estava
+(regras em `Sources/IPv6Core/SwitchModel.swift`, com testes). Depois vêm **Suas redes**
 (por exemplo `Wi-Fi: Desligado`), o submenu **Detalhes técnicos** (valores crus do `networksetup`, Atualizar e, no fim, **Versão** do bundle e **Autor: Blend Tecnologia**, que abrem https://blendtecnologia.com.br),
 **Abrir no login** e **Sair**. Os textos ficam em `Sources/IPv6Core/UIText.swift`.
 O estado é relido a cada 30 s e ao acordar do repouso.
@@ -77,7 +82,7 @@ Requisitos: macOS 13+, Xcode 15+ ou Command Line Tools (`xcode-select --install`
 
 ```bash
 cd macos
-swift test                    # 41 testes da lógica (também roda no Linux)
+swift test                    # 47 testes da lógica (também roda no Linux)
 ./build.sh                    # → dist/IPv6Toggle.app e dist/IPv6Toggle-1.0.0-macos-universal.zip (arm64+x86_64, assinatura ad-hoc)
 ARCHS=arm64 ./build.sh        # mais rápido, só Apple Silicon (→ IPv6Toggle-1.0.0-macos-arm64.zip)
 open dist/IPv6Toggle.app
@@ -119,7 +124,7 @@ O app não usa App Sandbox (precisa chamar `networksetup`/`osascript`), então n
 macos/
 ├── Package.swift            IPv6Core (lib) + IPv6Toggle (app) + IPv6CoreTests
 ├── Sources/IPv6Core/        Models, Parsing (funções puras), Planning (plano + escape), Runner, OriginalStore, Controller
-├── Sources/IPv6Toggle/      App.swift (SwiftUI/AppKit; no Linux compila só um stub)
+├── Sources/IPv6Toggle/      App.swift (AppKit: NSStatusItem, NSMenu, NSSwitch; no Linux compila só um stub)
 ├── Tests/IPv6CoreTests/     XCTest com saídas de exemplo e runner falso
 ├── Resources/Info.plist     bundle id, LSUIElement, macOS 13+
 ├── build.sh · notarize.sh · Makefile · VERSION

@@ -97,7 +97,7 @@ Detalhes: [windows/README.md](windows/README.md).
 | Plataforma | Pasta | Feito em | Testado |
 |---|---|---|---|
 | **Linux** (GNOME 45–50) | [`linux/`](linux/) | extensão GNOME Shell (GJS) + `nmcli` | ✅ **usado de verdade** no Ubuntu 26.04 (GNOME 50, Wayland) com a VPN FortiClient conectada; 24 testes do backend + 14 da interface + lint no CI |
-| **macOS** 13+ | [`macos/`](macos/) | Swift/SwiftUI (`MenuBarExtra`) + `networksetup` | ⚠️ **só no CI**: compila (universal) e passa em 41 testes no macOS do GitHub; **ainda não foi usado num Mac** |
+| **macOS** 13+ | [`macos/`](macos/) | Swift/AppKit (`NSStatusItem` + `NSMenu`) + `networksetup` | ⚠️ compila e passa em 47 testes no CI e num Mac real (macOS 27), onde o app abre e lê a rede; **interruptor com a senha de administrador ainda a conferir** |
 | **Windows** 10/11 | [`windows/`](windows/) | C# .NET 8 / WinForms + `Disable-NetAdapterBinding` | ⚠️ **só no CI**: compila, passa em 98 testes e o exe inicia e lê os adaptadores no Windows do GitHub; **ainda não foi usado num PC** (bandeja e UAC não testados) |
 
 Se testar no Mac ou no Windows, abra uma [issue](https://github.com/blendtecnologia/ipv6-toggle/issues) contando como foi.

@@ -47,6 +47,15 @@ do metadata (exigido pelo GNOME) segue à parte: 1 = 1.0.0.
 - "Detalhes técnicos" mostra "LinkLocal = somente rede local" (macOS) e "method=link-local (somente rede local)" (Linux).
 - Windows: sem mudança. A binding `ms_tcpip6` só liga ou desliga, não existe modo link-local.
 
+### macOS: interruptor de verdade no menu
+- O menu deixa o `MenuBarExtra` (SwiftUI, estilo `.menu`, que não mostra interruptor) e passa a ser AppKit nativo:
+  `NSStatusItem` + `NSMenu`. A primeira linha é uma view própria no estilo do menu de Wi-Fi: **IPv6** e a explicação
+  à esquerda, um `NSSwitch` à direita. O resto do menu não muda; o ícone da barra é o mesmo.
+- `SwitchModel` (IPv6Core, testado): mudar a posição pelo código nunca dispara ação (sem "toggle fantasma"); só um
+  clique do usuário liga/desliga, um por vez; senha cancelada ou leitura falha devolve o interruptor à posição anterior;
+  parcial aparece ligado e desconhecido desligado, com uma linha dizendo o que o clique faz (`UIText.switchHint`).
+- A leitura periódica continua com o menu aberto (timer no modo `.common`) e o menu relê o estado ao abrir.
+
 ## [1.0.0] - 2026-12-08
 
 Primeira release pública, com pacotes para Linux, macOS e Windows em
