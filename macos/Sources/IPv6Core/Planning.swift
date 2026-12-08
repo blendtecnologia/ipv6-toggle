@@ -20,31 +20,29 @@ public struct Plan: Equatable, Sendable {
     public var originalsToForget: [String]
 }
 
-/// Desligar: todo serviço gerenciado que não está off vai para off; guarda o método original
-/// (sem sobrescrever um original já guardado).
+/// Desligar: todo serviço gerenciado com IPv6 de internet (automatic) vai para off; guarda o método original
+/// (sem sobrescrever um original já guardado). "Somente link-local" já conta como desligado e fica como está.
 public func planDisable(snapshot: Snapshot, saved: OriginalMethods) -> Plan {
     var changes: [PlannedChange] = []
     var record: OriginalMethods = [:]
     for s in snapshot.managed {
-        guard let method = s.method, method != .off else { continue }
+        guard let method = s.method, !hasNoInternetIPv6(method) else { continue }
         changes.append(PlannedChange(service: s.service.name, from: method, target: .off))
         if saved[s.service.name] == nil { record[s.service.name] = method }
     }
     return Plan(changes: changes, originalsToRecord: record, originalsToForget: [])
 }
 
-/// Religar: serviço gerenciado que está off volta ao original guardado (automatic/linkLocal);
-/// sem registro, vai para automatic. Registros de serviços que não estão mais off são descartados
-/// (o usuário mudou à mão) e nunca tocamos em manual.
+/// Religar: todo serviço gerenciado sem IPv6 de internet (off ou "Somente link-local") vai para automatic.
+/// Ligar significa ter IPv6 de verdade: nunca restauramos link-local. Os registros guardados são descartados
+/// e nunca tocamos em manual.
 public func planEnable(snapshot: Snapshot, saved: OriginalMethods) -> Plan {
     var changes: [PlannedChange] = []
     var forget: [String] = []
     for s in snapshot.managed {
         let name = s.service.name
-        if s.method == .off {
-            var target = saved[name] ?? .automatic
-            if target == .off || target == .manual { target = .automatic }
-            changes.append(PlannedChange(service: name, from: .off, target: target))
+        if let method = s.method, hasNoInternetIPv6(method) {
+            changes.append(PlannedChange(service: name, from: method, target: .automatic))
             if saved[name] != nil { forget.append(name) }
         } else if saved[name] != nil {
             forget.append(name)

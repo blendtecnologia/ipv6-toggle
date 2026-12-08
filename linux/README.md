@@ -132,7 +132,9 @@ Histórico de versões: [../CHANGELOG.md](../CHANGELOG.md).
 * **Desligar**: guarda o `ipv6.method` de cada conexão de saída ativa, muda para `disabled` e faz
   `nmcli device reapply` (aplica sem derrubar o Wi-Fi — a VPN não cai). No híbrido, antes chama
   `pkexec /usr/local/libexec/ipv6-toggle-helper disable`.
-* **Ligar**: (híbrido: `helper enable`) e restaura o método original + `reapply`.
+* **Ligar**: (híbrido: `helper enable`) e restaura o método original + `reapply`. Conexões em `ipv6.method=link-local`
+  (só endereço fe80, sem IPv6 de internet) contam como **desligadas** ("Desligado (somente rede local)"): desligar não
+  mexe nelas e ligar as põe em `auto`; um original `link-local` também volta como `auto`.
 * **Vigia**: enquanto desligado, ao trocar de rede ou se `all`/`default` voltarem a 0, reaplica.
 * **Não mexe** em loopback, bridges do Docker/libvirt nem conexões com IPv6 manual/compartilhado (avisa).
 * **Estado** = kernel (`/proc/sys/net/ipv6/conf/<if>/disable_ipv6`) das interfaces de saída e túneis.

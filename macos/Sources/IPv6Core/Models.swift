@@ -23,7 +23,7 @@ public enum IPv6Method: String, Codable, Equatable, Sendable {
         switch self {
         case .off: return "desligado"
         case .automatic: return "automático"
-        case .linkLocal: return "somente link-local"
+        case .linkLocal: return "somente rede local"
         case .manual: return "manual"
         }
     }
@@ -87,11 +87,14 @@ public struct Snapshot: Equatable, Sendable {
     public var overall: OverallState { summarize(managed.compactMap { $0.method }) }
 }
 
-/// Resume uma lista de métodos: todos off → disabled; todos automatic/linkLocal → enabled;
+/// Sem IPv6 de internet: desligado ou "Somente link-local" (só endereços fe80, que não saem da rede local).
+public func hasNoInternetIPv6(_ m: IPv6Method) -> Bool { m == .off || m == .linkLocal }
+
+/// Resume uma lista de métodos: todos sem IPv6 de internet (off/linkLocal) → disabled; todos automatic → enabled;
 /// misturado → mixed; vazia → unknown.
 public func summarize(_ methods: [IPv6Method]) -> OverallState {
     if methods.isEmpty { return .unknown }
-    if methods.allSatisfy({ $0 == .off }) { return .disabled }
-    if methods.allSatisfy({ $0 == .automatic || $0 == .linkLocal }) { return .enabled }
+    if methods.allSatisfy(hasNoInternetIPv6) { return .disabled }
+    if methods.allSatisfy({ $0 == .automatic }) { return .enabled }
     return .mixed
 }

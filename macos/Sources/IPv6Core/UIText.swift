@@ -22,6 +22,7 @@ public enum UIText {
     public static let off = "Desligado"
     public static let unknown = "Desconhecido"
     public static let fixedSuffix = " (configuração fixa)"
+    public static let localOnlySuffix = " (somente rede local)"
     public static let cancelled = "Nada mudou: a senha de administrador foi cancelada."
     public static let noServices = "Nenhuma rede física (Wi-Fi ou cabo) foi encontrada."
 
@@ -52,7 +53,8 @@ public enum UIText {
     public static func state(of s: ServiceState) -> String {
         switch s.method {
         case .off: return off
-        case .automatic, .linkLocal: return on
+        case .automatic: return on
+        case .linkLocal: return off + localOnlySuffix
         case .manual: return on + fixedSuffix
         case nil: return unknown
         }
@@ -69,7 +71,7 @@ public enum UIText {
         for st in snap.states {
             let dev = st.service.device ?? "-"
             let port = st.service.hardwarePort ?? "?"
-            let method = st.method?.rawValue ?? "?"
+            let method = st.method.map { $0 == .linkLocal ? "LinkLocal = somente rede local" : $0.rawValue } ?? "?"
             var flags: [String] = []
             if !st.service.enabled { flags.append("desabilitado") }
             if !st.service.isPhysical { flags.append("não físico") }

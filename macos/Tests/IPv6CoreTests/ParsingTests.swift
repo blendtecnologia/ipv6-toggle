@@ -49,7 +49,9 @@ final class ParsingTests: XCTestCase {
     func testSummarize() {
         XCTAssertEqual(summarize([]), .unknown)
         XCTAssertEqual(summarize([.off, .off]), .disabled)
-        XCTAssertEqual(summarize([.automatic, .linkLocal]), .enabled)
+        XCTAssertEqual(summarize([.automatic, .linkLocal]), .mixed)
+        XCTAssertEqual(summarize([.linkLocal]), .disabled)   // só rede local = sem IPv6 de internet
+        XCTAssertEqual(summarize([.off, .linkLocal]), .disabled)
         XCTAssertEqual(summarize([.off, .automatic]), .mixed)
     }
 }

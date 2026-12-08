@@ -48,13 +48,14 @@ final class ControllerTests: XCTestCase {
         r.info = ["USB 10/100/1000 LAN": Fixtures.infoLinkLocal, "Wi-Fi": Fixtures.infoAutomatic, "Ethernet, Dock": Fixtures.infoManual]
         let store = tmpStore()
         let out = try IPv6Controller(runner: r, store: store, config: NoConfigReader()).toggle()
-        XCTAssertEqual(out, .applied(target: .disabled, changed: ["USB 10/100/1000 LAN", "Wi-Fi"]))
+        XCTAssertEqual(out, .applied(target: .disabled, changed: ["Wi-Fi"]))   // LAN em link-local já está desligada
         let admin = r.calls.filter { $0.first == osascriptPath }
         XCTAssertEqual(admin.count, 1)
         let script = admin[0][7]
         XCTAssertTrue(script.contains("-setv6off 'Wi-Fi'"))
         XCTAssertFalse(script.contains("Dock")) // manual intocado
-        XCTAssertEqual(store.load(), ["USB 10/100/1000 LAN": .linkLocal, "Wi-Fi": .automatic])
+        XCTAssertFalse(script.contains("USB 10/100/1000 LAN"))
+        XCTAssertEqual(store.load(), ["Wi-Fi": .automatic])
     }
 
     func testToggleReenablesRestoringOriginalsAndClearsStore() throws {
@@ -65,7 +66,8 @@ final class ControllerTests: XCTestCase {
         let out = try IPv6Controller(runner: r, store: store, config: NoConfigReader()).toggle()
         XCTAssertEqual(out, .applied(target: .enabled, changed: ["USB 10/100/1000 LAN", "Wi-Fi"]))
         let script = r.calls.first { $0.first == osascriptPath }![7]
-        XCTAssertTrue(script.contains("-setv6LinkLocal 'USB 10/100/1000 LAN'"))
+        XCTAssertTrue(script.contains("-setv6automatic 'USB 10/100/1000 LAN'"))   // nunca volta para link-local
+        XCTAssertFalse(script.contains("-setv6LinkLocal"))
         XCTAssertTrue(script.contains("-setv6automatic 'Wi-Fi'"))
         XCTAssertTrue(store.load().isEmpty)
     }
@@ -122,11 +124,13 @@ final class ControllerTests: XCTestCase {
         r.info = ["USB 10/100/1000 LAN": Fixtures.infoAutomatic, "Wi-Fi": Fixtures.infoNoIPv6Line, "Ethernet, Dock": Fixtures.infoManual]
         let store = tmpStore()
         let c = IPv6Controller(runner: r, store: store, config: FakeConfig(methods: ["Wi-Fi": .linkLocal]))
-        XCTAssertEqual(try c.snapshot().managed.map { $0.service.name }, ["USB 10/100/1000 LAN", "Wi-Fi"])
-        XCTAssertEqual(try c.toggle(), .applied(target: .disabled, changed: ["USB 10/100/1000 LAN", "Wi-Fi"]))
+        let snap = try c.snapshot()
+        XCTAssertEqual(snap.managed.map { $0.service.name }, ["USB 10/100/1000 LAN", "Wi-Fi"])
+        XCTAssertEqual(snap.overall, .mixed)   // LAN automática + Wi-Fi só rede local
+        // ligar: Wi-Fi em link-local vai para automatic
+        XCTAssertEqual(try c.set(enabled: true), .applied(target: .enabled, changed: ["Wi-Fi"]))
         let script = r.calls.first { $0.first == osascriptPath }![7]
-        XCTAssertTrue(script.contains("-setv6off 'Wi-Fi'"))
-        XCTAssertEqual(store.load()["Wi-Fi"], .linkLocal)   // religar volta para link-local
+        XCTAssertTrue(script.contains("-setv6automatic 'Wi-Fi'"))
     }
 
     func testGetInfoLineWinsOverSystemConfiguration() throws {

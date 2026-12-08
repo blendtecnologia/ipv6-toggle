@@ -18,6 +18,7 @@ export const TEXT = {
     off: 'Desligado',
     unknownShort: 'Desconhecido',
     fixedSuffix: ' (configuração fixa)',
+    localOnlySuffix: ' (somente rede local)',
     logMissing: 'Ainda não há log. Ele é criado na primeira vez que o IPv6 é ligado ou desligado.',
     logOpenFailed: 'Não foi possível abrir o log.',
     versionLabel: 'Versão',
@@ -103,6 +104,8 @@ const GENERIC_NAME = /^(wired connection|conex[aã]o cabeada|ethernet|netplan-|b
 function connState(c) {
     if (c.kernel === '1' || c.method === 'disabled')
         return TEXT.off;
+    if (c.method === 'link-local')   // só endereço fe80: sem IPv6 de internet
+        return TEXT.off + TEXT.localOnlySuffix;
     if (c.kernel === '0')
         return TEXT.on;
     return TEXT.unknownShort;
@@ -138,7 +141,7 @@ export function technicalLines(st, lastError = null) {
     lines.push(`kernel: all=${st.kernel_all ?? '?'} default=${st.kernel_default ?? '?'} (disable_ipv6)`);
     lines.push(`auxiliar de kernel: ${st.helper === 'yes' ? 'instalado' : 'não instalado'}`);
     for (const c of st.conns ?? [])
-        lines.push(`${c.name} (${c.dev || '-'}, ${c.type}): method=${c.method} disable_ipv6=${c.kernel}${c.global ? ' · IP global' : ''}`);
+        lines.push(`${c.name} (${c.dev || '-'}, ${c.type}): method=${c.method}${c.method === 'link-local' ? ' (somente rede local)' : ''} disable_ipv6=${c.kernel}${c.global ? ' · IP global' : ''}`);
     for (const v of st.vpnifs ?? [])
         lines.push(`túnel ${v.dev}: disable_ipv6=${v.kernel}`);
     if (st.pending_restore !== undefined)

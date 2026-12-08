@@ -39,6 +39,14 @@ do metadata (exigido pelo GNOME) segue à parte: 1 = 1.0.0.
   em uso. Agora, sem essa linha, o método vem do SystemConfiguration (`SystemConfigurationReader`, só leitura); a linha do
   `getinfo`, quando existe, continua valendo. Testes com leitor falso e um teste ao vivo opcional (`IPV6TOGGLE_LIVE=1`).
 
+### "Somente link-local" conta como desligado (macOS e Linux)
+- Um serviço com IPv6 em **Somente link-local** (macOS `LinkLocal`, NetworkManager `ipv6.method=link-local`) só tem
+  endereço fe80 e não tem IPv6 de internet. Agora ele conta como **desligado**: aparece como
+  "Desligado (somente rede local)", desligar não mexe nele e **ligar o põe em Automatic** (`-setv6automatic` / `auto`).
+  O app nunca mais restaura link-local ao ligar. Antes, link-local contava como ligado, e ligar o restaurava.
+- "Detalhes técnicos" mostra "LinkLocal = somente rede local" (macOS) e "method=link-local (somente rede local)" (Linux).
+- Windows: sem mudança. A binding `ms_tcpip6` só liga ou desliga, não existe modo link-local.
+
 ## [1.0.0] - 2026-12-08
 
 Primeira release pública, com pacotes para Linux, macOS e Windows em

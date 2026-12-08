@@ -46,6 +46,15 @@ check "hybrid desliga perfil NM" '[ "$(cat $FAKE_DIR/method.9f13)" = disabled ]'
 echo 0 > "$FAKE_PROC/default/disable_ipv6"; $B enforce >/dev/null
 check "enforce religa kernel=1" '[ "$(cat $FAKE_PROC/default/disable_ipv6)" = 1 ]'
 out="$($B enable)"; check "hybrid religa tudo" '[[ "$out" == *effective=enabled* ]] && [ "$(cat $FAKE_PROC/all/disable_ipv6)" = 0 ] && [ "$(cat $FAKE_DIR/method.9f13)" = auto ]'
+# --- link-local conta como desligado; ligar vai para auto (nunca restaura link-local) ---
+export IPV6_TOGGLE_HELPER=/nonexistent
+for i in all default lo wlp0s20f3 br-664a; do echo 0 > "$FAKE_PROC/$i/disable_ipv6"; done
+: > "$T/state/ipv6-toggle/original-methods"; echo link-local > "$FAKE_DIR/method.9f13"
+out="$($B status)"; check "link-local = desligado" '[[ "$out" == *effective=disabled* ]]'
+$B disable >/dev/null; check "desligar não mexe em link-local" '[ "$(cat $FAKE_DIR/method.9f13)" = link-local ] && [ ! -s $T/state/ipv6-toggle/original-methods ]'
+out="$($B enable)"; check "ligar põe link-local em auto" '[ "$(cat $FAKE_DIR/method.9f13)" = auto ] && [[ "$out" == *effective=enabled* ]]'
+printf '9f13\tlink-local\tNome 9f13\n' > "$T/state/ipv6-toggle/original-methods"; echo disabled > "$FAKE_DIR/method.9f13"; echo 1 > "$FAKE_PROC/wlp0s20f3/disable_ipv6"
+$B enable >/dev/null; check "original link-local volta como auto" '[ "$(cat $FAKE_DIR/method.9f13)" = auto ]'
 echo "BACKEND=nm" > "$XDG_CONFIG_HOME/ipv6-toggle/config"
 out="$($B status)"; check "config nm força modo nm" '[[ "$out" == *mode=nm* ]]'
 echo 'BACKEND=$(touch /tmp/pwned)' > "$XDG_CONFIG_HOME/ipv6-toggle/config"; rm -f /tmp/pwned

@@ -17,9 +17,9 @@ final class PlanningTests: XCTestCase {
             svc("Já off", "en7", .off),
         ])
         let p = planDisable(snapshot: snap, saved: [:])
-        XCTAssertEqual(p.changes.map { $0.service }, ["Wi-Fi", "LAN"])
+        XCTAssertEqual(p.changes.map { $0.service }, ["Wi-Fi"])   // link-local já conta como desligado
         XCTAssertTrue(p.changes.allSatisfy { $0.target == .off })
-        XCTAssertEqual(p.originalsToRecord, ["Wi-Fi": .automatic, "LAN": .linkLocal])
+        XCTAssertEqual(p.originalsToRecord, ["Wi-Fi": .automatic])
     }
 
     func testDisableDoesNotOverwriteSavedOriginal() {
@@ -29,15 +29,16 @@ final class PlanningTests: XCTestCase {
         XCTAssertTrue(p.originalsToRecord.isEmpty)
     }
 
-    func testEnableRestoresOriginals() {
+    func testEnableAlwaysGoesToAutomaticNeverLinkLocal() {
         let snap = Snapshot(states: [
-            svc("Wi-Fi", "en0", .off), svc("LAN", "en5", .off), svc("Novo", "en6", .off),
+            svc("Wi-Fi", "en0", .off), svc("LAN", "en5", .off), svc("Novo", "en6", .off), svc("Local", "en8", .linkLocal),
         ])
         let p = planEnable(snapshot: snap, saved: ["Wi-Fi": .automatic, "LAN": .linkLocal])
         XCTAssertEqual(p.changes, [
             PlannedChange(service: "Wi-Fi", from: .off, target: .automatic),
-            PlannedChange(service: "LAN", from: .off, target: .linkLocal),
+            PlannedChange(service: "LAN", from: .off, target: .automatic),
             PlannedChange(service: "Novo", from: .off, target: .automatic),
+            PlannedChange(service: "Local", from: .linkLocal, target: .automatic),
         ])
         XCTAssertEqual(Set(p.originalsToForget), ["Wi-Fi", "LAN"])
     }

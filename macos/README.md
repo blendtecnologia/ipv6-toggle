@@ -7,7 +7,7 @@ físicos (Wi-Fi, Ethernet, adaptadores USB/Thunderbolt) e mostra o estado. Swift
 sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggle`.
 
 > ⚠️ **Status honesto:** **ainda não foi usado num Mac de verdade.** No CI (macOS do GitHub), o app compila como
-> binário universal (arm64 + x86_64), passa nos 40 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina
+> binário universal (arm64 + x86_64), passa nos 41 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina
 > (ad-hoc) o `.app`. **Não testados:** a interface SwiftUI em uso, o diálogo de administrador, o `SMAppService` e o
 > `notarize.sh`. O formato exato da saída do `networksetup` em Macs reais ainda precisa ser conferido: os testes usam
 > saídas de exemplo.
@@ -16,8 +16,8 @@ sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggl
 
 | Barra de menus | Significado |
 |---|---|
-| ícone **IP / v6** verde | IPv6 ligado (Automatic ou Link-local) em todos os serviços gerenciados |
-| cinza com risco vermelho | IPv6 desligado (Off) |
+| ícone **IP / v6** verde | IPv6 ligado (Automatic) em todos os serviços gerenciados |
+| cinza com risco vermelho | IPv6 desligado: Off ou **Somente link-local** ("somente rede local": só endereço fe80, sem IPv6 de internet) |
 | âmbar | misto (alguns ligados, outros desligados) |
 | cinza claro com "?" | desconhecido (erro ao ler o `networksetup`) |
 
@@ -39,11 +39,13 @@ O estado é relido a cada 30 s e ao acordar do repouso.
 * **Quais serviços**: habilitados e físicos (dispositivo `enN`). **Ignorados**: serviços desabilitados (`*`),
   VPNs (FortiClient, L2TP, etc. — sem `enN`), bridges (`bridge0`) e serviços com IPv6 **Manual** (nunca alterados, só listados como "não alterado").
   Serviços habilitados mas desconectados entram também (assim o IPv6 fica desligado ao plugar o cabo depois).
-* **Desligar**: `networksetup -setv6off <serviço>` em cada serviço gerenciado; antes, grava o método original
-  (`automatic` ou `linkLocal`) em `~/Library/Application Support/IPv6Toggle/original-methods.json`.
-* **Ligar**: restaura o original (`-setv6automatic` / `-setv6LinkLocal`). Serviço que já estava Off antes e sem registro vira Automatic
-  (ligar significa ligar). Registros de serviços que você mudou à mão são descartados.
-* **Estado "desligado"** = todos os serviços gerenciados em Off. Alternar a partir de qualquer outro estado desliga.
+* **Desligar**: `networksetup -setv6off <serviço>` em cada serviço gerenciado em Automatic; antes, grava o método original
+  em `~/Library/Application Support/IPv6Toggle/original-methods.json`. Serviço em **Somente link-local** já conta como
+  desligado e fica como está.
+* **Ligar**: `-setv6automatic` em todo serviço gerenciado em Off ou Somente link-local. Ligar significa ter IPv6 de
+  internet: o app **nunca** volta um serviço para link-local. Os registros guardados são descartados.
+* **Estado "desligado"** = todos os serviços gerenciados sem IPv6 de internet (Off ou Somente link-local). Na lista
+  "Suas redes", link-local aparece como "Desligado (somente rede local)". Alternar a partir de qualquer outro estado desliga.
 
 ### Privilégios (caminho simples e seguro)
 
@@ -75,7 +77,7 @@ Requisitos: macOS 13+, Xcode 15+ ou Command Line Tools (`xcode-select --install`
 
 ```bash
 cd macos
-swift test                    # 40 testes da lógica (também roda no Linux)
+swift test                    # 41 testes da lógica (também roda no Linux)
 ./build.sh                    # → dist/IPv6Toggle.app e dist/IPv6Toggle-1.0.0-macos-universal.zip (arm64+x86_64, assinatura ad-hoc)
 ARCHS=arm64 ./build.sh        # mais rápido, só Apple Silicon (→ IPv6Toggle-1.0.0-macos-arm64.zip)
 open dist/IPv6Toggle.app

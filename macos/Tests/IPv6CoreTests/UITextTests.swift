@@ -63,4 +63,12 @@ final class UITextTests: XCTestCase {
         XCTAssertEqual(UIText.authorLine, "Autor: Blend Tecnologia")
         XCTAssertEqual(UIText.authorURL.absoluteString, "https://blendtecnologia.com.br")
     }
+
+    func testLinkLocalShowsAsOffInPlainPortuguese() {
+        let wifi = NetworkService(name: "Wi-Fi", enabled: true, hardwarePort: "Wi-Fi", device: "en0")
+        let snap = Snapshot(states: [ServiceState(service: wifi, method: .linkLocal)])
+        XCTAssertEqual(UIText.networkRows(snap), ["Wi-Fi: Desligado (somente rede local)"])
+        XCTAssertEqual(snap.overall, .disabled)
+        XCTAssertTrue(UIText.technicalLines(snap, overall: snap.overall, lastError: nil)[1].contains("somente rede local"))
+    }
 }

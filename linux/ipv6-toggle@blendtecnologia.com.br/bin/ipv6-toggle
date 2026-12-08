@@ -102,6 +102,8 @@ effective_state() {
   while IFS='|' read -r uuid type dev; do
     [ -n "$dev" ] || continue
     k="$(kernel_flag "$dev")"
+    # ipv6.method=link-local: só endereço fe80, sem IPv6 de internet → conta como desligado
+    [ "$k" = 0 ] && [ "$(conn_get "$uuid" ipv6.method)" = link-local ] && k=1
     case "$k" in 0) on=$((on+1)) ;; 1) off=$((off+1)) ;; esac
   done < <(active_uplinks)
   for dev in $(vpn_ifs); do
@@ -144,7 +146,7 @@ nm_disable() {
     method="$(conn_get "$uuid" ipv6.method)"
     name="$(conn_get "$uuid" connection.id)"
     case "$method" in
-      disabled) continue ;;
+      disabled|link-local) continue ;;   # link-local já não tem IPv6 de internet: fica como está
       manual|shared)
         warn "conexão '$name' usa ipv6.method=$method; não alterada (endereços fixos)"; continue ;;
     esac
@@ -163,6 +165,7 @@ nm_enable() {
   local uuid method name dev
   while IFS=$'\t' read -r uuid method name; do
     [ -n "$uuid" ] || continue
+    [ "$method" = link-local ] && method=auto   # ligar = IPv6 de verdade; nunca volta para link-local
     if ! "$NMCLI" -g connection.uuid connection show "$uuid" >/dev/null 2>&1; then
       log "conexão $uuid ('$name') não existe mais; esquecendo"; orig_remove "$uuid"; continue
     fi
@@ -175,6 +178,18 @@ nm_enable() {
       warn "falha ao restaurar '$name' para $method"
     fi
   done < <(cat "$ORIG_FILE")
+  # conexões ativas em link-local (sem registro nosso) também vão para auto
+  local type
+  while IFS='|' read -r uuid type dev; do
+    [ "$(conn_get "$uuid" ipv6.method)" = link-local ] || continue
+    name="$(conn_get "$uuid" connection.id)"
+    if "$NMCLI" connection modify "$uuid" ipv6.method auto >/dev/null 2>&1; then
+      log "enable '$name' ($uuid) link-local -> auto"
+      reapply "$uuid" "$dev"
+    else
+      warn "falha ao alterar '$name' de link-local para auto"
+    fi
+  done < <(active_uplinks)
   if [ "$(kernel_flag all)" = "1" ] && [ -z "${SKIP_SYSCTL:-}" ]; then
     if helper_available; then
       "$PKEXEC" "$HELPER" enable >/dev/null 2>&1 && log "helper enable (sysctl all=0)" || warn "helper sysctl falhou"

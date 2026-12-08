@@ -159,3 +159,10 @@ test('detalhes técnicos: versão e autor vêm do metadata.json e levam ao site'
     assert.equal(UI.aboutItems({'version-name': '9.8.7', author: 'X', 'author-url': 'https://x'})[0].text, 'Versão: 9.8.7');
     assert.equal(UI.aboutItems({version: 3, author: 'X'})[0].text, 'Versão: 3');
 });
+
+test('link-local aparece como desligado, em português simples', () => {
+    const row = UI.networkRow({type: '802-11-wireless', name: 'Casa', method: 'link-local', kernel: '0'});
+    assert.equal(row.state, 'Desligado (somente rede local)');
+    const lines = UI.technicalLines({conns: [{name: 'Casa', dev: 'wlp1', type: '802-11-wireless', method: 'link-local', kernel: '0'}]});
+    assert.ok(lines.some(l => l.includes('method=link-local (somente rede local)')));
+});
