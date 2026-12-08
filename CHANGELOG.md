@@ -7,12 +7,22 @@ do metadata (exigido pelo GNOME) segue à parte: 1 = 1.0.0.
 
 ## [Não lançado]
 
-### Barra superior só com texto (Linux e macOS)
-- Linux: o indicador mostra só o texto **IPv6** (ligado), **IPv6 off** (desligado, esmaecido) ou **IPv6 ?**
-  (parcial/desconhecido, neutro). Sem ícone nem globo cortado. Removidos `icons/` e o check de SVG do lint;
-  `check-pack.sh` agora confere que o zip não tem `icons/`.
-- macOS: o `MenuBarExtra` mostra só o mesmo texto; removido `UIText.symbolName`.
-- Windows: sem mudança. A bandeja do Windows exige um ícone, então continua o ícone **v6**.
+### Ícone "IP / v6" nas três plataformas
+- Novo ícone, igual no Linux, no macOS e no Windows: quadrado arredondado com **IP** em cima e **v6** embaixo.
+  Verde = ligado, cinza com risco vermelho = desligado, âmbar = parcial, cinza claro com "?" = desconhecido.
+  Legível em 16, 20, 24 e 32 px.
+- **Substitui o rótulo só de texto** ("IPv6" / "IPv6 off" / "IPv6 ?") que estava em "Não lançado": a barra volta a
+  mostrar só o ícone, sem texto.
+- Desenho único em `tools/icon/make_icons.py`: extrai os contornos de Noto Sans (SIL OFL 1.1) e gera
+  `tools/icon/ipv6-icon.json`, os SVGs do Linux, `IconGeometry.swift` (macOS) e `IconGeometry.g.cs` (Windows).
+  O texto vai em contornos, então não depende de fonte instalada.
+- Linux: `icons/ipv6-{on,off,mixed,unknown}.svg` coloridos (`St.Icon` + `Gio.FileIcon`); `check-pack.sh` e o lint exigem
+  os 4 SVGs; removidos os estilos de texto da barra.
+- macOS: `MenuBarIcon` desenha uma `NSImage` colorida por estado (sem texto) no rótulo do `MenuBarExtra`;
+  removido `UIText.barText`; testes da geometria.
+- Windows: `TrayIcons` desenha o mesmo ícone a partir de `IconGeometry`; `tools/make_icon.py` gera o `.ico` do exe
+  com o mesmo desenho (ligado) em 16–256 px; testes da geometria.
+- `docs/icone-estados.png` com os quatro estados.
 
 ## [1.0.0] - 2026-12-08
 

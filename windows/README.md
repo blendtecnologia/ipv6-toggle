@@ -1,17 +1,18 @@
 # IPv6 Toggle para Windows
 
-Ícone **v6** na área de notificação (perto do relógio) que **liga e desliga o IPv6 com um clique** e mostra o estado atual.
+Ícone **IP / v6** na área de notificação (perto do relógio) que **liga e desliga o IPv6 com um clique** e mostra o estado atual.
 Faz parte do projeto IPv6 Toggle (`br.com.blendtecnologia.ipv6toggle`), que também tem versões para Linux (extensão GNOME) e macOS.
 
 | Ícone | Significado |
 |---|---|
-| **v6 verde** | IPv6 ligado em todos os adaptadores ativos |
-| **v6 cinza com risco vermelho** | IPv6 desligado em todos |
-| **v6 âmbar** | parcial: ligado em alguns adaptadores e desligado em outros |
+| **IP/v6 verde** | IPv6 ligado em todos os adaptadores ativos |
+| **IP/v6 cinza com risco vermelho** | IPv6 desligado em todos |
+| **IP/v6 âmbar** | parcial: ligado em alguns adaptadores e desligado em outros |
+| **"?" cinza claro** | não foi possível ler o estado |
 | **? cinza** | nenhum adaptador físico ativo (ou falha ao ler) |
 
 > **Status honesto:** **ainda não foi usado num PC com Windows.** A lógica (leitura do estado, decisão on/off/parcial,
-> validação de argumentos) tem 92 testes automatizados que passam. No CI (Windows do GitHub), o exe é compilado, inicia,
+> validação de argumentos) tem 96 testes automatizados que passam. No CI (Windows do GitHub), o exe é compilado, inicia,
 > recusa argumentos inválidos e lê os adaptadores de verdade. **Não testados:** o ícone na bandeja, o menu, o UAC e a troca real do IPv6.
 > Veja [Limitações](#limitações) e [Como testar](#como-testar-num-pc-com-windows).
 
@@ -119,7 +120,7 @@ Desmarcar a binding `ms_tcpip6` no adaptador é o mesmo que desmarcar "Protocolo
 
 ## Como testar num PC com Windows
 
-1. Extraia o zip e execute `IPv6Toggle.exe`. Confira que o ícone **v6** aparece (verde se o IPv6 estiver ligado).
+1. Extraia o zip e execute `IPv6Toggle.exe`. Confira que o ícone **IP / v6** aparece (verde se o IPv6 estiver ligado).
 2. Clique com o botão direito: o menu deve listar seu Wi-Fi/Ethernet com o estado do IPv6.
 3. Clique esquerdo: o UAC aparece; ao aceitar, o ícone deve ficar cinza com risco e aparecer o aviso "IPv6 desligado.". Confira em PowerShell: `Get-NetAdapterBinding -ComponentID ms_tcpip6` (a coluna *Enabled* do seu adaptador deve ser `False`) e, se quiser, `ipconfig` (sem endereço IPv6 no adaptador).
 4. Clique de novo: liga outra vez. Teste negar o UAC (deve avisar "Operação cancelada" e nada mudar).
@@ -135,11 +136,11 @@ windows/
 ├── Directory.Build.props          versão, copyright, licença
 ├── build.ps1                      build + testes + publish + zip (Windows)
 ├── Makefile                       o mesmo no Linux/macOS (make test | publish | zip)
-├── assets/ipv6toggle.ico          ícone do .exe (gerado por tools/make_icon.py)
+├── assets/ipv6toggle.ico          ícone do .exe ("IP / v6" verde; gerado por tools/make_icon.py a partir de ../tools/icon)
 ├── src/
 │   ├── IPv6Toggle.Core/           lógica pura (net8.0): parse, política, estado, validação, scripts
 │   └── IPv6Toggle.App/            WinForms: bandeja, UAC (runas), modo helper, autostart, ícones
-└── tests/IPv6Toggle.Core.Tests/   xUnit (92 testes)
+└── tests/IPv6Toggle.Core.Tests/   xUnit (96 testes)
 ```
 
 Requer o **.NET 8 SDK**.

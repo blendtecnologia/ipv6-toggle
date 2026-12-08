@@ -15,11 +15,67 @@ struct IPv6ToggleApp: App {
         MenuBarExtra {
             MenuContent(model: model)
         } label: {
-            // Só texto na barra, sem ícone: "IPv6", "IPv6 off" ou "IPv6 ?".
-            Text(UIText.barText(model.overall))
+            // Só o ícone "IP / v6", sem texto (mesmo desenho do Linux e do Windows).
+            Image(nsImage: MenuBarIcon.image(model.overall))
                 .accessibilityLabel(UIText.accessibilityLabel(model.overall))
         }
         .menuBarExtraStyle(.menu)
+    }
+}
+
+/// Desenha o ícone colorido da barra a partir de IPv6Core/IconGeometry (gerado por tools/icon/make_icons.py):
+/// verde = ligado, cinza com risco vermelho = desligado, âmbar = parcial, cinza claro com "?" = desconhecido.
+@MainActor
+enum MenuBarIcon {
+    private static var cache: [String: NSImage] = [:]
+
+    static func image(_ state: OverallState) -> NSImage {
+        let key = String(describing: state)
+        if let cached = cache[key] { return cached }
+        let style = IconGeometry.style(state)
+        let side: CGFloat = 18   // pontos; a barra de menus tem 22 pt de altura
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { rect in
+            let k = rect.width / CGFloat(IconGeometry.size)
+            func pt(_ p: IconPoint) -> NSPoint { NSPoint(x: CGFloat(p.x) * k, y: CGFloat(p.y) * k) }
+
+            let radius = CGFloat(IconGeometry.cornerRadius) * k
+            color(style.fill).setFill()
+            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).fill()
+
+            // texto já em contornos, preenchido par-ímpar para os furos do "P" e do "6"
+            let glyphs = NSBezierPath()
+            glyphs.windingRule = .evenOdd
+            for contour in IconGeometry.contours(style.glyph) {
+                guard let first = contour.first else { continue }
+                glyphs.move(to: pt(first))
+                for p in contour.dropFirst() { glyphs.line(to: pt(p)) }
+                glyphs.close()
+            }
+            color(IconGeometry.text).setFill()
+            glyphs.fill()
+
+            if style.slash {
+                for (c, w) in [(IconGeometry.slashHaloColor, IconGeometry.slashHaloWidth),
+                               (IconGeometry.slashColor, IconGeometry.slashWidth)] {
+                    let line = NSBezierPath()
+                    line.move(to: pt(IconGeometry.slashFrom))
+                    line.line(to: pt(IconGeometry.slashTo))
+                    line.lineWidth = CGFloat(w) * k
+                    line.lineCapStyle = .round
+                    color(c).setStroke()
+                    line.stroke()
+                }
+            }
+            return true
+        }
+        image.isTemplate = false   // colorido: não deixar o macOS pintar de preto/branco
+        image.accessibilityDescription = UIText.accessibilityLabel(state)
+        cache[key] = image
+        return image
+    }
+
+    nonisolated private static func color(_ c: RGB) -> NSColor {
+        NSColor(srgbRed: CGFloat(c.r) / 255, green: CGFloat(c.g) / 255, blue: CGFloat(c.b) / 255, alpha: 1)
     }
 }
 

@@ -1,6 +1,7 @@
 // Testes do mapeamento estado → texto (ui.js). Rodam com: node --test tests/ui.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import * as UI from '../ipv6-toggle@blendtecnologia.com.br/ui.js';
 
 const TECH = /\b(method|disabled|auto|nmcli|sysctl|hybrid|kernel|enabled|mixed)\b/i;
@@ -29,11 +30,18 @@ test('interruptor: ligado e parcial aparecem ligados; desligado e desconhecido, 
     assert.equal(UI.stateInfo('unknown').switchOn, false);
 });
 
-test('painel: só texto, sem ícone', () => {
-    assert.deepEqual(['enabled', 'disabled', 'mixed', 'unknown'].map(s => UI.stateInfo(s).panelLabel),
-        ['IPv6', 'IPv6 off', 'IPv6 ?', 'IPv6 ?']);
-    for (const s of ['enabled', 'disabled', 'mixed', 'unknown'])
-        assert.equal(UI.stateInfo(s).icon, undefined);
+test('painel: só o ícone, um por estado, sem texto', () => {
+    const states = ['enabled', 'disabled', 'mixed', 'unknown'];
+    assert.deepEqual(states.map(s => UI.stateInfo(s).icon), ['on', 'off', 'mixed', 'unknown']);
+    for (const s of states)
+        assert.equal(UI.stateInfo(s).panelLabel, undefined);
+    const dir = new URL('../ipv6-toggle@blendtecnologia.com.br/icons/', import.meta.url);
+    for (const s of states) {
+        const svg = readFileSync(new URL(`ipv6-${UI.stateInfo(s).icon}.svg`, dir), 'utf8');
+        assert.match(svg, /fill-rule="evenodd"/);
+        assert.doesNotMatch(svg, /<text/);   // texto em contornos: não depende de fonte instalada
+        assert.equal(/stroke="#DC2626"/.test(svg), s === 'disabled');   // risco vermelho só no desligado
+    }
 });
 
 test('parseStatus lê conexões, túneis e avisos', () => {

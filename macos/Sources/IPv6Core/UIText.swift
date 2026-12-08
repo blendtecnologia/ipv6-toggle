@@ -41,13 +41,7 @@ public enum UIText {
     /// Parcial também aparece ligado: ainda há IPv6 ativo, e virar o interruptor desliga tudo.
     public static func switchIsOn(_ s: OverallState) -> Bool { s == .enabled || s == .mixed }
 
-    public static func barText(_ s: OverallState) -> String {
-        switch s {
-        case .enabled: return "IPv6"
-        case .disabled: return "IPv6 off"
-        case .mixed, .unknown: return "IPv6 ?"
-        }
-    }
+    // A barra de menus mostra só o ícone "IP / v6" (IconGeometry.style), sem texto.
 
     /// Estado amigável de um serviço.
     public static func state(of s: ServiceState) -> String {

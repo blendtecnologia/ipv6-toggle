@@ -3,15 +3,21 @@
 > Parte do monorepo [IPv6 Toggle](../README.md). Versões macOS e Windows: [../macos/README.md](../macos/README.md), [../windows/README.md](../windows/README.md).
 > Os comandos abaixo assumem que você está dentro de `linux/`.
 
-Extensão GNOME Shell que põe um botão de texto **IPv6** na barra superior para **ligar/desligar o IPv6 com um clique**
+Extensão GNOME Shell que põe o ícone **IP / v6** na barra superior para **ligar/desligar o IPv6 com um clique**
 e mostra o estado atual. UUID: `ipv6-toggle@blendtecnologia.com.br` · GNOME Shell 45–50 ·
 Licença GPL-2.0-or-later · © 2026 Samuel Edson / Blend Tecnologia.
 
-| Ícone / texto | Significado |
+![Ícone nos quatro estados](../docs/icone-estados.png)
+
+| Ícone (só o ícone, sem texto) | Significado |
 |---|---|
-| `IPv6` | IPv6 ligado nas interfaces de saída |
-| `IPv6 off` (esmaecido) | IPv6 desligado |
-| `IPv6 ?` | parcial/inconsistente (ex.: NM diz `auto`, kernel com `disable_ipv6=1`) |
+| verde | IPv6 ligado nas interfaces de saída |
+| cinza com risco vermelho | IPv6 desligado |
+| âmbar | parcial/inconsistente (ex.: NM diz `auto`, kernel com `disable_ipv6=1`) |
+| cinza claro com "?" | não foi possível ler o estado |
+
+Os SVGs ficam em `ipv6-toggle@blendtecnologia.com.br/icons/` e são gerados por `../tools/icon/make_icons.py`
+(o texto já vem em contornos, então não depende de fonte instalada).
 
 * **Clique esquerdo**: alterna (ligado → desligado; desligado → ligado; parcial → desligado).
 * **Clique direito**: abre o menu, em português simples:
@@ -48,7 +54,7 @@ Testado em Ubuntu 26.04 (GNOME Shell 50, Wayland): o modo NM, sem o auxiliar, de
    gnome-extensions enable ipv6-toggle@blendtecnologia.com.br
    gnome-extensions info ipv6-toggle@blendtecnologia.com.br   # deve dizer Habilitada / ACTIVE
    ```
-4. **Se o Ubuntu bloquear extensões do usuário** (o botão IPv6 não aparece e `info` diz desabilitada):
+4. **Se o Ubuntu bloquear extensões do usuário** (o ícone não aparece e `info` diz desabilitada):
    ```bash
    gsettings get org.gnome.shell disable-user-extensions     # se "true":
    gsettings set org.gnome.shell disable-user-extensions false

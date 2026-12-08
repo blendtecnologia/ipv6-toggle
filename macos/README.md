@@ -7,7 +7,7 @@ físicos (Wi-Fi, Ethernet, adaptadores USB/Thunderbolt) e mostra o estado. Swift
 sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggle`.
 
 > ⚠️ **Status honesto:** **ainda não foi usado num Mac de verdade.** No CI (macOS do GitHub), o app compila como
-> binário universal (arm64 + x86_64), passa nos 32 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina
+> binário universal (arm64 + x86_64), passa nos 35 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina
 > (ad-hoc) o `.app`. **Não testados:** a interface SwiftUI em uso, o diálogo de administrador, o `SMAppService` e o
 > `notarize.sh`. O formato exato da saída do `networksetup` em Macs reais ainda precisa ser conferido: os testes usam
 > saídas de exemplo.
@@ -16,10 +16,13 @@ sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggl
 
 | Barra de menus | Significado |
 |---|---|
-| `IPv6` | IPv6 ligado (Automatic ou Link-local) em todos os serviços gerenciados |
-| `IPv6 off` | IPv6 desligado (Off) |
-| `IPv6 ?` | misto (alguns ligados, outros desligados) |
-| `IPv6 ?` | desconhecido (erro ao ler o `networksetup`) |
+| ícone **IP / v6** verde | IPv6 ligado (Automatic ou Link-local) em todos os serviços gerenciados |
+| cinza com risco vermelho | IPv6 desligado (Off) |
+| âmbar | misto (alguns ligados, outros desligados) |
+| cinza claro com "?" | desconhecido (erro ao ler o `networksetup`) |
+
+Só o ícone, colorido e sem texto, desenhado em código (`MenuBarIcon` em `App.swift`) a partir de
+`Sources/IPv6Core/IconGeometry.swift`, que é gerado por `../tools/icon/make_icons.py`.
 
 Clicar abre o menu: chave **IPv6** com uma linha explicando o estado ("Ligado: sua conexão usa IPv4 e IPv6",
 "Desligado: só IPv4. Útil com VPN para evitar vazamentos", "Parcial: desligado em algumas redes"), **Suas redes**

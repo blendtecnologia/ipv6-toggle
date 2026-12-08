@@ -1,7 +1,8 @@
 // IPv6 Toggle — extensão GNOME Shell (45–50, módulos ESM).
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Samuel Edson / Blend Tecnologia
-// Na barra: só o texto "IPv6" / "IPv6 off" / "IPv6 ?" (sem ícone). Clique esquerdo: liga/desliga. Clique direito: menu.
+// Na barra: só o ícone "IP / v6" (verde = ligado, cinza com risco = desligado, âmbar = parcial, "?" = desconhecido).
+// Clique esquerdo: liga/desliga. Clique direito: menu.
 // Toda a lógica de rede fica em bin/ipv6-toggle (bash + nmcli, sem sudo); os textos ficam em ui.js.
 
 import GObject from 'gi://GObject';
@@ -40,14 +41,16 @@ class Ipv6Indicator extends PanelMenu.Button {
         this._lastStatus = {conns: [], vpnifs: [], warnings: []};
         this._lastError = null;
 
-        // --- painel: só texto, sem ícone ---
-        this._label = new St.Label({
-            text: UI.stateInfo('unknown').panelLabel,
-            style_class: 'ipv6-toggle-label',
+        // --- painel: só o ícone, sem texto (SVGs coloridos em icons/, gerados por tools/icon/make_icons.py) ---
+        this._icons = {};
+        for (const s of ['on', 'off', 'mixed', 'unknown'])
+            this._icons[s] = new Gio.FileIcon({file: ext.dir.get_child('icons').get_child(`ipv6-${s}.svg`)});
+        this._icon = new St.Icon({
+            gicon: this._icons[UI.stateInfo('unknown').icon],
+            style_class: 'system-status-icon ipv6-toggle-icon',
             y_align: Clutter.ActorAlign.CENTER,
         });
-        this.add_child(this._label);
-        this.add_style_class_name('ipv6-toggle-mixed');
+        this.add_child(this._icon);
         this.accessible_name = UI.accessibleName('unknown');
 
         // --- menu ---
@@ -236,7 +239,7 @@ class Ipv6Indicator extends PanelMenu.Button {
         for (const c of STATE_CLASSES)
             this.remove_style_class_name(c);
         this.add_style_class_name(info.styleClass);
-        this._label.text = info.panelLabel;
+        this._icon.gicon = this._icons[info.icon];
         this.accessible_name = UI.accessibleName(this._state);
 
         // interruptor + explicação

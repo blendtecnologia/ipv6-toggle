@@ -12,13 +12,17 @@ Para que serve: muitas VPNs corporativas em túnel completo (FortiClient e simil
 Com o IPv6 ligado no Wi-Fi ou no cabo, o tráfego IPv6 pode sair **por fora** da VPN. Desligar o IPv6 nas
 interfaces físicas fecha esse vazamento sem derrubar a VPN, e um clique liga tudo de novo.
 
-| Na barra | Estado |
-|---|---|
-| **IPv6** | IPv6 ligado |
-| **IPv6 off** (esmaecido) | IPv6 desligado |
-| **IPv6 ?** | parcial: ligado em algumas interfaces e desligado em outras |
+![Ícone nos quatro estados: verde, cinza com risco, âmbar e "?"](docs/icone-estados.png)
 
-No Linux e no macOS a barra mostra só o texto, sem ícone. No Windows a bandeja exige um ícone, então lá continua o ícone **v6**.
+| Ícone "IP / v6" | Estado |
+|---|---|
+| **verde** | IPv6 ligado |
+| **cinza com risco vermelho** | IPv6 desligado |
+| **âmbar** | parcial: ligado em algumas interfaces e desligado em outras |
+| **cinza claro com "?"** | não foi possível ler o estado |
+
+O mesmo ícone, sem texto ao lado, aparece nas três plataformas: barra superior do GNOME, barra de menus do macOS
+e área de notificação do Windows.
 
 ## Download
 
@@ -84,7 +88,7 @@ Detalhes: [macos/README.md](macos/README.md).
 1. Extraia o zip numa pasta fixa, por exemplo `%LOCALAPPDATA%\Programs\IPv6Toggle\`, e rode **IPv6Toggle.exe**.
 2. O exe não é assinado, então o **SmartScreen** pode avisar "O Windows protegeu seu computador". Clique em
    **Mais informações → Executar assim mesmo**.
-3. O ícone **v6** aparece na área de notificação. Se não estiver visível, procure na seta `^`. Cada alternância pede confirmação do **UAC**.
+3. O ícone **IP / v6** aparece na área de notificação. Se não estiver visível, procure na seta `^`. Cada alternância pede confirmação do **UAC**.
 
 Detalhes: [windows/README.md](windows/README.md).
 
@@ -93,8 +97,8 @@ Detalhes: [windows/README.md](windows/README.md).
 | Plataforma | Pasta | Feito em | Testado |
 |---|---|---|---|
 | **Linux** (GNOME 45–50) | [`linux/`](linux/) | extensão GNOME Shell (GJS) + `nmcli` | ✅ **usado de verdade** no Ubuntu 26.04 (GNOME 50, Wayland) com a VPN FortiClient conectada; 20 testes do backend + 12 da interface + lint no CI |
-| **macOS** 13+ | [`macos/`](macos/) | Swift/SwiftUI (`MenuBarExtra`) + `networksetup` | ⚠️ **só no CI**: compila (universal) e passa em 32 testes no macOS do GitHub; **ainda não foi usado num Mac** |
-| **Windows** 10/11 | [`windows/`](windows/) | C# .NET 8 / WinForms + `Disable-NetAdapterBinding` | ⚠️ **só no CI**: compila, passa em 92 testes e o exe inicia e lê os adaptadores no Windows do GitHub; **ainda não foi usado num PC** (bandeja e UAC não testados) |
+| **macOS** 13+ | [`macos/`](macos/) | Swift/SwiftUI (`MenuBarExtra`) + `networksetup` | ⚠️ **só no CI**: compila (universal) e passa em 35 testes no macOS do GitHub; **ainda não foi usado num Mac** |
+| **Windows** 10/11 | [`windows/`](windows/) | C# .NET 8 / WinForms + `Disable-NetAdapterBinding` | ⚠️ **só no CI**: compila, passa em 96 testes e o exe inicia e lê os adaptadores no Windows do GitHub; **ainda não foi usado num PC** (bandeja e UAC não testados) |
 
 Se testar no Mac ou no Windows, abra uma [issue](https://github.com/blendtecnologia/ipv6-toggle/issues) contando como foi.
 
@@ -105,6 +109,8 @@ Se testar no Mac ou no Windows, abra uma [issue](https://github.com/blendtecnolo
 ├── linux/          extensão GNOME, scripts, auxiliar de kernel, testes, Makefile
 ├── macos/          Swift Package (IPv6Core + app IPv6Toggle), build.sh, testes XCTest
 ├── windows/        solução .NET 8 (IPv6Toggle.Core + app WinForms), build.ps1, Makefile, testes xUnit
+├── tools/icon/     desenho único do ícone "IP / v6" (make_icons.py gera os SVGs do Linux e a geometria Swift/C#)
+├── docs/           imagem dos estados do ícone
 ├── .github/workflows/   CI por plataforma (linux.yml, macos.yml, windows.yml) e release.yml (pacotes + release)
 ├── .gitlab-ci.yml  equivalente para GitLab, comentado
 ├── Makefile        delega: make linux-<alvo> / macos-<alvo> / windows-<alvo>, test, lint, pack

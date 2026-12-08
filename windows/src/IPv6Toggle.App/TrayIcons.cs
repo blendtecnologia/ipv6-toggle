@@ -2,13 +2,13 @@
 // © 2026 Samuel Edson / Blend Tecnologia
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using IPv6Toggle.Core;
 
 namespace IPv6Toggle.App;
 
-/// <summary>Ícones "v6" desenhados por código: verde = ligado, cinza com risco = desligado, âmbar = parcial.</summary>
+/// <summary>Ícone "IP / v6" desenhado por código a partir de <see cref="IconGeometry"/> (mesmo desenho do Linux e do macOS):
+/// verde = ligado, cinza com risco vermelho = desligado, âmbar = parcial, cinza claro com "?" = desconhecido.</summary>
 internal static class TrayIcons
 {
     [DllImport("user32.dll", SetLastError = true)]
@@ -17,40 +17,42 @@ internal static class TrayIcons
     public static Icon Create(ToggleState state, int size)
     {
         size = Math.Max(16, size);
+        var style = IconGeometry.Style(state);
         using var bmp = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(bmp))
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.Clear(Color.Transparent);
+            float k = size / IconGeometry.Size; // grade 32×32 → pixels
 
-            var fill = state switch
-            {
-                ToggleState.On => Color.FromArgb(46, 158, 79),
-                ToggleState.Partial => Color.FromArgb(224, 161, 0),
-                ToggleState.Off => Color.FromArgb(107, 114, 128),
-                _ => Color.FromArgb(156, 163, 175),
-            };
-
-            using (var path = RoundedRect(new RectangleF(0, 0, size - 1, size - 1), size * 0.22f))
-            using (var brush = new SolidBrush(fill))
+            using (var path = RoundedRect(new RectangleF(0, 0, size - 1, size - 1), IconGeometry.CornerRadius * k))
+            using (var brush = new SolidBrush(Color.FromArgb(style.R, style.G, style.B)))
                 g.FillPath(brush, path);
 
-            using (var font = new Font("Segoe UI", size * 0.50f, FontStyle.Bold, GraphicsUnit.Pixel))
-            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                g.DrawString(state == ToggleState.Unknown ? "?" : "v6", font, Brushes.White,
-                    new RectangleF(0, 0, size, size * 1.04f), sf);
-
-            if (state == ToggleState.Off)
+            // texto já em contornos (Noto Sans), preenchido par-ímpar para os furos do "P" e do "6"
+            using (var glyphs = new GraphicsPath(FillMode.Alternate))
             {
-                // risco diagonal vermelho com contorno claro, para ficar legível em 16 px
-                float w = Math.Max(2f, size / 8f);
-                using var halo = new Pen(Color.White, w + 2) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-                using var red = new Pen(Color.FromArgb(220, 38, 38), w) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-                var a = new PointF(size * 0.14f, size * 0.86f);
-                var b = new PointF(size * 0.86f, size * 0.14f);
-                g.DrawLine(halo, a, b);
-                g.DrawLine(red, a, b);
+                foreach (var c in IconGeometry.Contours(style.Glyph))
+                {
+                    var pts = new PointF[c.Length / 2];
+                    for (int i = 0; i < pts.Length; i++)
+                        pts[i] = new PointF(c[2 * i] * k, c[2 * i + 1] * k);
+                    glyphs.AddPolygon(pts);
+                }
+                g.FillPath(Brushes.White, glyphs);
+            }
+
+            if (style.Slash)
+            {
+                // risco diagonal vermelho com contorno branco, legível em 16 px
+                var (r, gr, b) = IconGeometry.SlashColor;
+                using var halo = new Pen(Color.White, IconGeometry.SlashHaloWidth * k) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+                using var red = new Pen(Color.FromArgb(r, gr, b), IconGeometry.SlashWidth * k) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+                var p1 = new PointF(IconGeometry.SlashX1 * k, IconGeometry.SlashY1 * k);
+                var p2 = new PointF(IconGeometry.SlashX2 * k, IconGeometry.SlashY2 * k);
+                g.DrawLine(halo, p1, p2);
+                g.DrawLine(red, p1, p2);
             }
         }
 
