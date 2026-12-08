@@ -6,11 +6,10 @@ App de **barra de menus** (macOS 13 Ventura ou mais novo) que liga/desliga o IPv
 físicos (Wi-Fi, Ethernet, adaptadores USB/Thunderbolt) e mostra o estado. Swift + AppKit (`NSStatusItem` + `NSMenu` nativo),
 sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggle`.
 
-> ⚠️ **Status honesto:** compilado, testado e aberto num Mac real (macOS 27, Apple Silicon), com a leitura do
-> `networksetup` conferida (achou o caso do Wi-Fi em link-local sem a linha `IPv6:`). No CI (macOS do GitHub), compila
-> como binário universal (arm64 + x86_64), passa nos 47 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina
-> (ad-hoc) o `.app`. **Ainda a conferir em uso:** o interruptor do menu com o diálogo de administrador, o `SMAppService`
-> (Abrir no login) e o `notarize.sh`.
+> **Status:** usado num Mac real (macOS 27, Apple Silicon): o app abre, lê as redes e liga/desliga o IPv6 pelo
+> interruptor com a senha de administrador. No CI (macOS do GitHub), compila como binário universal (arm64 + x86_64),
+> passa nos 47 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina (ad-hoc) o `.app`.
+> **Ainda não conferidos:** "Abrir no login" (`SMAppService`) e o `notarize.sh`.
 
 ## Como aparece
 
@@ -26,7 +25,7 @@ Só o ícone, colorido e sem texto, desenhado em código (`MenuBarIcon` em `App.
 
 Clicar abre um menu nativo. A primeira linha é como a do menu de Wi-Fi do macOS: **IPv6** em negrito, um
 **interruptor** (`NSSwitch`) à direita e, embaixo, a explicação do estado ("Ligado: sua conexão usa IPv4 e IPv6",
-"Desligado: só IPv4. Útil com VPN para evitar vazamentos", "Parcial: desligado em algumas redes"). No estado parcial o
+"Desligado: sua conexão usa só IPv4", "Parcial: desligado em algumas redes"). No estado parcial o
 interruptor aparece ligado e a linha diz "Desligue para tirar o IPv6 de todas as redes."; no desconhecido, aparece
 desligado ("Ligue para tentar ativar o IPv6 em todas as redes."). Só o clique do usuário liga ou desliga: atualizar o
 menu pelo código nunca dispara a ação, e se a senha de administrador for cancelada o interruptor volta para onde estava
@@ -42,7 +41,7 @@ O estado é relido a cada 30 s e ao acordar do repouso.
   Se o `getinfo` não trouxer a linha `IPv6:` (num Mac real com macOS 27, o Wi-Fi em **Somente link-local** não a imprime),
   o método é lido do conjunto de rede atual pelo framework SystemConfiguration (`ConfigMethod` do IPv6), também sem privilégios.
 * **Quais serviços**: habilitados e físicos (dispositivo `enN`). **Ignorados**: serviços desabilitados (`*`),
-  VPNs (FortiClient, L2TP, etc. — sem `enN`), bridges (`bridge0`) e serviços com IPv6 **Manual** (nunca alterados, só listados como "não alterado").
+  serviços sem dispositivo `enN` (VPNs, L2TP etc.), bridges (`bridge0`) e serviços com IPv6 **Manual** (nunca alterados, só listados como "não alterado").
   Serviços habilitados mas desconectados entram também (assim o IPv6 fica desligado ao plugar o cabo depois).
 * **Desligar**: `networksetup -setv6off <serviço>` em cada serviço gerenciado em Automatic; antes, grava o método original
   em `~/Library/Application Support/IPv6Toggle/original-methods.json`. Serviço em **Somente link-local** já conta como
@@ -83,8 +82,8 @@ Requisitos: macOS 13+, Xcode 15+ ou Command Line Tools (`xcode-select --install`
 ```bash
 cd macos
 swift test                    # 47 testes da lógica (também roda no Linux)
-./build.sh                    # → dist/IPv6Toggle.app e dist/IPv6Toggle-1.0.0-macos-universal.zip (arm64+x86_64, assinatura ad-hoc)
-ARCHS=arm64 ./build.sh        # mais rápido, só Apple Silicon (→ IPv6Toggle-1.0.0-macos-arm64.zip)
+./build.sh                    # → dist/IPv6Toggle.app e dist/IPv6Toggle-1.1.0-macos-universal.zip (arm64+x86_64, assinatura ad-hoc)
+ARCHS=arm64 ./build.sh        # mais rápido, só Apple Silicon (→ IPv6Toggle-1.1.0-macos-arm64.zip)
 open dist/IPv6Toggle.app
 ```
 (Na raiz do monorepo: `make macos-test`, `make macos-app`.) Também dá para abrir a pasta `macos/` no Xcode
@@ -95,7 +94,7 @@ versão do arquivo `VERSION`), assina com `codesign -s -` (ad-hoc) e gera o zip 
 
 ## Para os amigos: instalar o zip (app não notarizado)
 
-1. Baixe [`IPv6Toggle-1.0.0-macos-universal.zip`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/IPv6Toggle-1.0.0-macos-universal.zip)
+1. Baixe [`IPv6Toggle-1.1.0-macos-universal.zip`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/IPv6Toggle-1.1.0-macos-universal.zip)
    da [última release](https://github.com/blendtecnologia/ipv6-toggle/releases/latest), descompacte e arraste `IPv6Toggle.app` para `/Applications`.
 2. Como o app **não é notarizado**, o Gatekeeper vai bloquear na primeira vez. Escolha **um** destes:
    * **Botão direito no app > Abrir > Abrir** (confirme o aviso); ou
@@ -132,8 +131,7 @@ macos/
 
 ## Limitações conhecidas
 * Senha de administrador a cada clique (veja "Trabalho futuro").
-* Só atua em serviços físicos `enN`; VPN do próprio macOS e `bridge0` não são tocados. Em túnel completo só IPv4,
-  desligar o IPv6 nos serviços físicos impede vazamento fora da VPN — mas não afeta o IPv6 dentro do túnel.
+* Só atua em serviços físicos `enN`; serviços sem dispositivo físico e `bridge0` não são tocados.
 * Serviço criado depois (novo adaptador USB) só é coberto no próximo clique/atualização.
-* Sem ícone próprio do app (só aparece na barra de menus, com símbolos SF).
+* Sem ícone próprio no Finder: o app só aparece na barra de menus, com o ícone "IP / v6".
 * Se você mudar o IPv6 por fora (Ajustes do Sistema), o app só percebe na próxima atualização (até 30 s).

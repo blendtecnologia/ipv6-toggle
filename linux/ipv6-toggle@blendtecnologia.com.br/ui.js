@@ -37,7 +37,7 @@ export const STATES = {
     },
     disabled: {
         title: 'IPv6 desligado',
-        explanation: 'Desligado: só IPv4. Útil com VPN para evitar vazamentos',
+        explanation: 'Desligado: sua conexão usa só IPv4',
         icon: 'off',
         styleClass: 'ipv6-toggle-off',
         switchOn: false,

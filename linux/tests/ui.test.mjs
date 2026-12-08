@@ -8,7 +8,7 @@ const TECH = /\b(method|disabled|auto|nmcli|sysctl|hybrid|kernel|enabled|mixed)\
 
 test('estados principais têm título e explicação em português, sem termos técnicos', () => {
     assert.equal(UI.stateInfo('enabled').explanation, 'Ligado: sua conexão usa IPv4 e IPv6');
-    assert.equal(UI.stateInfo('disabled').explanation, 'Desligado: só IPv4. Útil com VPN para evitar vazamentos');
+    assert.equal(UI.stateInfo('disabled').explanation, 'Desligado: sua conexão usa só IPv4');
     assert.equal(UI.stateInfo('mixed').explanation, 'Parcial: desligado em algumas redes');
     for (const s of ['enabled', 'disabled', 'mixed', 'unknown']) {
         const i = UI.stateInfo(s);

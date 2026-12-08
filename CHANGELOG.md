@@ -3,9 +3,28 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 A partir da 1.0.0, as três plataformas usam a **mesma versão**: `<Version>` em `windows/Directory.Build.props`,
 `macos/VERSION` e `version-name` em `linux/ipv6-toggle@blendtecnologia.com.br/metadata.json`. O campo inteiro `version`
-do metadata (exigido pelo GNOME) segue à parte: 1 = 1.0.0.
+do metadata (exigido pelo GNOME) segue à parte: 1 = 1.0.0, 2 = 1.1.0.
 
 ## [Não lançado]
+
+## [1.1.0] - 2026-12-08
+
+### Resumo
+- **Ícone novo "IP / v6" nas três plataformas**: verde = ligado, cinza com risco vermelho = desligado,
+  âmbar = parcial, "?" = desconhecido. Só o ícone, sem texto ao lado, legível em 16 px.
+- **Interruptor de verdade no menu do Mac**, como no menu de Wi-Fi: "IPv6", a explicação e um interruptor à direita.
+  Cancelar a senha devolve o interruptor à posição anterior.
+- **Versão e autor no menu**: "Versão: 1.1.0" e "Autor: Blend Tecnologia" no fim de "Detalhes técnicos", abrindo
+  https://blendtecnologia.com.br.
+- **Botão mais estreito no GNOME**: o ícone tem a mesma largura dos outros indicadores da barra.
+- **"Somente link-local" conta como desligado** (macOS e Linux): só endereço fe80 não é IPv6 de internet. Ligar põe
+  a rede em automático.
+- **Correção do Wi-Fi no macOS 27**: com o Wi-Fi em link-local, o `networksetup` não mostra a linha `IPv6:`; agora o
+  app lê o estado pelo sistema e não deixa o Wi-Fi de fora.
+- Textos mais neutros: "Desligado: sua conexão usa só IPv4".
+- README revisado, com seção de dúvidas comuns.
+
+Detalhes abaixo.
 
 ### Ícone "IP / v6" nas três plataformas
 - Novo ícone, igual no Linux, no macOS e no Windows: quadrado arredondado com **IP** em cima e **v6** embaixo.
@@ -28,7 +47,7 @@ do metadata (exigido pelo GNOME) segue à parte: 1 = 1.0.0.
 - Linux: o botão da barra tinha 12 px a mais de largura que os indicadores do GNOME. O tema dá `padding: 0 6px` a todo
   `.system-status-icon` solto num `.panel-button`; os indicadores do próprio GNOME ficam num
   `.panel-status-indicators-box`, que zera esse padding. O ícone agora fica num box assim, com a mesma largura dos outros.
-- "Detalhes técnicos" termina com **Versão: 1.0.0** e **Autor: Blend Tecnologia**; clicar em qualquer um abre
+- "Detalhes técnicos" termina com **Versão: 1.1.0** e **Autor: Blend Tecnologia**; clicar em qualquer um abre
   https://blendtecnologia.com.br no navegador padrão. Linux: versão, autor e site vêm do `metadata.json`
   (`version-name`, novos `author` e `author-url`; `url` continua sendo o repositório). macOS: versão do bundle
   (`CFBundleShortVersionString`), `NSWorkspace.open`. Windows: versão do assembly, `Process.Start` com `UseShellExecute`.
@@ -55,6 +74,13 @@ do metadata (exigido pelo GNOME) segue à parte: 1 = 1.0.0.
   clique do usuário liga/desliga, um por vez; senha cancelada ou leitura falha devolve o interruptor à posição anterior;
   parcial aparece ligado e desconhecido desligado, com uma linha dizendo o que o clique faz (`UIText.switchHint`).
 - A leitura periódica continua com o menu aberto (timer no modo `.common`) e o menu relê o estado ao abrir.
+
+### Textos e documentação
+- Explicação do estado desligado nas três plataformas: "Desligado: sua conexão usa só IPv4".
+- README da raiz e das plataformas revisados para o estado atual (ícone, interruptor no Mac, Versão/Autor,
+  link-local), com a seção "Dúvidas comuns" (assinatura ad-hoc no Mac e como conferir o IPv6).
+- Notas da release passam a incluir o resumo desta versão, tirado do CHANGELOG.
+- Versão 1.1.0 nas três plataformas (`version` 2 no `metadata.json` do GNOME).
 
 ## [1.0.0] - 2026-12-08
 

@@ -22,10 +22,10 @@ Os SVGs ficam em `ipv6-toggle@blendtecnologia.com.br/icons/` e são gerados por 
 * **Clique esquerdo**: alterna (ligado → desligado; desligado → ligado; parcial → desligado).
 * **Clique direito**: abre o menu, em português simples:
   * chave **IPv6** e uma linha explicando o estado ("Ligado: sua conexão usa IPv4 e IPv6",
-    "Desligado: só IPv4. Útil com VPN para evitar vazamentos" ou "Parcial: desligado em algumas redes");
+    "Desligado: sua conexão usa só IPv4" ou "Parcial: desligado em algumas redes");
   * **Suas redes**: cada rede com ícone e estado, por exemplo `Wi-Fi · MinhaRede: Desligado`,
-    `Cabo de rede: Ligado` e `Túnel da VPN (fctvpn0): Desligado`;
-  * **Detalhes técnicos** (fechado): valores crus (modo, `method`, kernel), **Abrir log**, **Atualizar** e, no fim, **Versão: 1.0.0** e
+    `Cabo de rede: Ligado` e `Wi-Fi · Casa: Desligado (somente rede local)`;
+  * **Detalhes técnicos** (fechado): valores crus (modo, `method`, kernel), **Abrir log**, **Atualizar** e, no fim, **Versão: 1.1.0** e
     **Autor: Blend Tecnologia** (lidos do `metadata.json`: `version-name`, `author`; clicar abre `author-url`,
     https://blendtecnologia.com.br). O campo `url` continua sendo a página do projeto no GitHub.
 * Avisos e erros aparecem como notificação em português claro; os detalhes do erro ficam em "Detalhes técnicos".
@@ -35,17 +35,17 @@ Os SVGs ficam em `ipv6-toggle@blendtecnologia.com.br/icons/` e são gerados por 
 ## Para os amigos: instalar o zip
 
 Baixe da [última release](https://github.com/blendtecnologia/ipv6-toggle/releases/latest):
-[`IPv6Toggle-1.0.0-linux-gnome-extension.zip`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/IPv6Toggle-1.0.0-linux-gnome-extension.zip)
+[`IPv6Toggle-1.1.0-linux-gnome-extension.zip`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/IPv6Toggle-1.1.0-linux-gnome-extension.zip)
 e, se quiser o auxiliar de kernel,
-[`IPv6Toggle-1.0.0-linux-kernel-helper.tar.gz`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/IPv6Toggle-1.0.0-linux-kernel-helper.tar.gz).
+[`IPv6Toggle-1.1.0-linux-kernel-helper.tar.gz`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/IPv6Toggle-1.1.0-linux-kernel-helper.tar.gz).
 O zip da release é o mesmo `ipv6-toggle@blendtecnologia.com.br.shell-extension.zip` gerado por `make pack`, só renomeado.
 
 Pré-requisitos: Ubuntu/Fedora com GNOME 45–50 e NetworkManager.
-Testado em Ubuntu 26.04 (GNOME Shell 50, Wayland): o modo NM, sem o auxiliar, desliga o IPv6 e a VPN FortiClient em túnel completo continua conectada.
+Testado em Ubuntu 26.04 (GNOME Shell 50, Wayland): o modo NM, sem o auxiliar, liga e desliga o IPv6 sem derrubar a conexão.
 
 1. **Instale o zip** (sem sudo):
    ```bash
-   gnome-extensions install --force IPv6Toggle-1.0.0-linux-gnome-extension.zip
+   gnome-extensions install --force IPv6Toggle-1.1.0-linux-gnome-extension.zip
    ```
 2. **Saia da sessão e entre de novo** (no Wayland o GNOME só enxerga extensões novas após novo login):
    ```bash
@@ -63,10 +63,10 @@ Testado em Ubuntu 26.04 (GNOME Shell 50, Wayland): o modo NM, sem o auxiliar, de
    ```
    (Ou ative "Extensões" no app *Gerenciador de Extensões*.)
 5. **Opcional — auxiliar de kernel (modo híbrido, pede sudo uma vez)**: use o tar.gz da release
-   (é o `ipv6-toggle-helper-1.0.0.tar.gz` gerado por `make pack-helper`) ou a pasta `helper/` deste repositório:
+   (é o `ipv6-toggle-helper-1.1.0.tar.gz` gerado por `make pack-helper`) ou a pasta `helper/` deste repositório:
    ```bash
-   tar -xzf IPv6Toggle-1.0.0-linux-kernel-helper.tar.gz
-   cd ipv6-toggle-helper-1.0.0 && ./install-helper.sh
+   tar -xzf IPv6Toggle-1.1.0-linux-kernel-helper.tar.gz
+   cd ipv6-toggle-helper-1.1.0 && ./install-helper.sh
    # ou, a partir do repositório: ./helper/install-helper.sh
    ```
 6. **Desinstalar**:
@@ -83,9 +83,8 @@ Testado em Ubuntu 26.04 (GNOME Shell 50, Wayland): o modo NM, sem o auxiliar, de
 | | **NM** (padrão sem auxiliar) | **Híbrido** (com auxiliar instalado) |
 |---|---|---|
 | Precisa de sudo? | não | só uma vez, para instalar o auxiliar |
-| O que desliga | `ipv6.method=disabled` nas conexões de saída do NetworkManager (Wi-Fi, cabo, celular, Bluetooth, VPNs do NM, WireGuard) | o mesmo **e** `net.ipv6.conf.all/default.disable_ipv6=1` no kernel |
-| Alcança | só interfaces gerenciadas pelo NM | todas: túnel de VPN de terceiros (FortiClient etc.), Docker, libvirt, loopback, interfaces criadas depois |
-| VPN em túnel completo só IPv4 | evita vazamento (sem IPv6 na saída física, nada sai fora do túnel) | idem, e também sem IPv6 dentro do túnel |
+| O que desliga | `ipv6.method=disabled` nas conexões de saída do NetworkManager (Wi-Fi, cabo, celular, Bluetooth, WireGuard e outras conexões do NM) | o mesmo **e** `net.ipv6.conf.all/default.disable_ipv6=1` no kernel |
+| Alcança | só interfaces gerenciadas pelo NM | todas: túneis criados por outros programas, Docker, libvirt, loopback, interfaces criadas depois |
 | Desfaz `sudo sysctl -w ...disable_ipv6=1` manual? | não (precisa root) | sim |
 | Muda perfis do NM? | sim; o método original fica salvo e é restaurado | sim, idem |
 
@@ -130,7 +129,7 @@ Histórico de versões: [../CHANGELOG.md](../CHANGELOG.md).
 `extension.js` desenha o ícone e chama `bin/ipv6-toggle` (bash + `nmcli`, como usuário comum).
 
 * **Desligar**: guarda o `ipv6.method` de cada conexão de saída ativa, muda para `disabled` e faz
-  `nmcli device reapply` (aplica sem derrubar o Wi-Fi — a VPN não cai). No híbrido, antes chama
+  `nmcli device reapply` (aplica sem derrubar o Wi-Fi). No híbrido, antes chama
   `pkexec /usr/local/libexec/ipv6-toggle-helper disable`.
 * **Ligar**: (híbrido: `helper enable`) e restaura o método original + `reapply`. Conexões em `ipv6.method=link-local`
   (só endereço fe80, sem IPv6 de internet) contam como **desligadas** ("Desligado (somente rede local)"): desligar não
@@ -153,11 +152,11 @@ Histórico de versões: [../CHANGELOG.md](../CHANGELOG.md).
 * `allow_active=yes`: sem senha só em sessão local ativa. Consequência aceita: qualquer programa seu na
   sessão gráfica pode ligar/desligar o IPv6 (nada além disso).
 
-## FortiClient e outras VPNs fora do NetworkManager
+## Interfaces fora do NetworkManager
 
-Em túnel completo só IPv4, o IPv6 do Wi-Fi sai **fora** do túnel. Os dois modos fecham isso (sem IPv6
-na saída física). O híbrido também desliga o IPv6 no próprio túnel. Se o `reapply` falhar, o script
-**não** reconecta sozinho (avisa); a mudança vale na próxima conexão.
+Túneis criados por outros programas (`tun*`, `ppp*` etc.) não são perfis do NM: aparecem em "Suas redes" e só o modo
+híbrido (auxiliar de kernel) desliga o IPv6 neles. Se o `reapply` falhar, o script **não** reconecta sozinho (avisa);
+a mudança vale na próxima conexão.
 
 ## Observação: `sysctl` manual
 

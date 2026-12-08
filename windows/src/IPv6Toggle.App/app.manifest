@@ -2,7 +2,7 @@
 <!-- Manifesto do app. Regras: XML valido, sem dois hifens seguidos dentro de comentarios
      (o Windows recusa o exe com "side-by-side configuration is incorrect"). Teste: AppManifestTests. -->
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="1.0.0.0" name="br.com.blendtecnologia.ipv6toggle" />
+  <assemblyIdentity version="1.1.0.0" name="br.com.blendtecnologia.ipv6toggle" />
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">

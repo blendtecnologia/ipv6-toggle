@@ -38,7 +38,7 @@ public enum UIText {
     public static func explanation(_ s: OverallState) -> String {
         switch s {
         case .enabled: return "Ligado: sua conexão usa IPv4 e IPv6"
-        case .disabled: return "Desligado: só IPv4. Útil com VPN para evitar vazamentos"
+        case .disabled: return "Desligado: sua conexão usa só IPv4"
         case .mixed: return "Parcial: desligado em algumas redes"
         case .unknown: return "Não foi possível ler o estado. Veja os detalhes técnicos."
         }

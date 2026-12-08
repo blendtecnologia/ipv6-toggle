@@ -23,7 +23,7 @@ public static class UiText
     public const string AuthorLine = "Autor: " + Author;
     public const string SiteOpenFailed = "Não foi possível abrir o site.";
 
-    /// <summary>Fim de "Detalhes técnicos": versão do assembly (1.0.0, sem a revisão); clicar abre <see cref="AuthorUrl"/>.</summary>
+    /// <summary>Fim de "Detalhes técnicos": versão do assembly (ex.: 1.1.0, sem a revisão); clicar abre <see cref="AuthorUrl"/>.</summary>
     public static string VersionLine(Version? v) => "Versão: " + (v is null ? "?" : v.ToString(3));
     public const string Restore = "Restaurar estado original";
     public const string Autostart = "Iniciar com o Windows";
@@ -56,7 +56,7 @@ public static class UiText
     public static string Explanation(ToggleState s) => s switch
     {
         ToggleState.On => "Ligado: sua conexão usa IPv4 e IPv6",
-        ToggleState.Off => "Desligado: só IPv4. Útil com VPN para evitar vazamentos",
+        ToggleState.Off => "Desligado: sua conexão usa só IPv4",
         ToggleState.Partial => "Parcial: desligado em algumas redes",
         _ => "Nenhuma rede ativa encontrada, ou não foi possível ler o estado.",
     };

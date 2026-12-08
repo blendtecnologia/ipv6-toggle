@@ -23,9 +23,9 @@ Faz parte do projeto IPv6 Toggle (`br.com.blendtecnologia.ipv6toggle`), que tamb
 
 ## Instalar
 
-1. Baixe [`IPv6Toggle-1.0.0-windows-x64.zip`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/IPv6Toggle-1.0.0-windows-x64.zip) da [última release](https://github.com/blendtecnologia/ipv6-toggle/releases/latest) e extraia, por exemplo, em `C:\Users\<você>\AppData\Local\Programs\IPv6Toggle\`.
+1. Baixe [`IPv6Toggle-1.1.0-windows-x64.zip`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/IPv6Toggle-1.1.0-windows-x64.zip) da [última release](https://github.com/blendtecnologia/ipv6-toggle/releases/latest) e extraia, por exemplo, em `C:\Users\<você>\AppData\Local\Programs\IPv6Toggle\`.
    Não rode de dentro do zip nem de uma pasta que você apaga depois: a opção "Iniciar com o Windows" grava o caminho do `.exe`.
-2. Opcional, mas recomendado: compare `Get-FileHash .\IPv6Toggle-1.0.0-windows-x64.zip` com a linha correspondente do [`SHA256SUMS.txt`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/SHA256SUMS.txt).
+2. Opcional, mas recomendado: compare `Get-FileHash .\IPv6Toggle-1.1.0-windows-x64.zip` com a linha correspondente do [`SHA256SUMS.txt`](https://github.com/blendtecnologia/ipv6-toggle/releases/latest/download/SHA256SUMS.txt).
 3. Execute `IPv6Toggle.exe`. O ícone aparece na bandeja; se não estiver visível, clique na seta `^` da bandeja e arraste-o para a barra.
 
 ### Aviso do SmartScreen
@@ -39,7 +39,7 @@ Se baixou o zip pelo navegador, também pode ajudar: botão direito no zip → P
 - **Clique esquerdo**: alterna. Ligado → desliga; desligado → liga; parcial → desliga.
 - **Clique direito**: menu em português simples (textos em `src/IPv6Toggle.Core/UiText.cs`):
   - **IPv6** (marcado = ligado) e uma linha explicando o estado ("Ligado: sua conexão usa IPv4 e IPv6",
-    "Desligado: só IPv4. Útil com VPN para evitar vazamentos" ou "Parcial: desligado em algumas redes")
+    "Desligado: sua conexão usa só IPv4" ou "Parcial: desligado em algumas redes")
   - **Suas redes**: cada adaptador com o estado, por exemplo `Wi-Fi: Desligado` ou `Cabo de rede: Ligado (desconectado)`
   - **Detalhes técnicos**: valores crus por adaptador, **Abrir log**, **Abrir pasta de configuração**, **Atualizar** e, no fim, **Versão** (do assembly) e **Autor: Blend Tecnologia**, que abrem https://blendtecnologia.com.br
   - **Restaurar estado original**: volta cada adaptador ao estado de antes do primeiro "desligar" (veja abaixo)
@@ -51,13 +51,13 @@ Se baixou o zip pelo navegador, também pode ajudar: botão direito no zip → P
 ### Quais adaptadores são afetados
 
 Por padrão: **somente adaptadores físicos que estão conectados** (Wi-Fi, Ethernet, USB Ethernet...), os mesmos que `Get-NetAdapter -Physical` lista.
-**Não mexe** em adaptadores virtuais: Hyper-V (`vEthernet`), WSL, VirtualBox/VMware, VPN (FortiClient, OpenVPN, WireGuard...), loopback.
+**Não mexe** em adaptadores virtuais: Hyper-V (`vEthernet`), WSL, VirtualBox/VMware, adaptadores de VPN (OpenVPN, WireGuard...), loopback.
 
 Para mudar isso, crie `%LOCALAPPDATA%\IPv6Toggle\config.json` (o app lê a cada operação; comentários e vírgula final são aceitos):
 
 ```json
 {
-  "includeAdapters": ["Fortinet SSL VPN"],
+  "includeAdapters": ["Meu adaptador virtual"],
   "excludeAdapters": ["Ethernet 2"]
 }
 ```
@@ -104,7 +104,7 @@ Desmarcar a binding `ms_tcpip6` no adaptador é o mesmo que desmarcar "Protocolo
 - **UAC a cada alternância.** Na versão 1 não há serviço em segundo plano. (Veja o trabalho futuro.)
 - **Se o administrador do UAC for outra conta** (você é usuário padrão e digita a senha de um admin), o helper roda no perfil dele: o `config.json` do *seu* perfil não é visto lá. Adaptadores físicos funcionam normalmente; incluir adaptadores virtuais só funciona se o `config.json` existir também no perfil do administrador. O estado original é salvo pelo app (no seu perfil), não pelo helper.
 - Só adaptadores **conectados** são alternados; um adaptador desconectado (por exemplo, Ethernet sem cabo) fica como está até você restaurar.
-- Não mexe em VPN/virtuais a menos que estejam em `includeAdapters`. Alguns drivers de VPN refazem a configuração ao reconectar.
+- Não mexe em adaptadores virtuais a menos que estejam em `includeAdapters`. Alguns drivers virtuais refazem a configuração ao reconectar.
 - Windows PowerShell 5.1 (`powershell.exe`) precisa existir (vem com o Windows 10/11). Em máquinas com política de grupo que bloqueia o PowerShell, o app não funciona.
 - Políticas corporativas, antivírus ou EDR podem questionar um `.exe` não assinado que se relança como administrador.
 - Idioma da interface: português (Brasil).
@@ -125,7 +125,7 @@ Desmarcar a binding `ms_tcpip6` no adaptador é o mesmo que desmarcar "Protocolo
 3. Clique esquerdo: o UAC aparece; ao aceitar, o ícone deve ficar cinza com risco e aparecer o aviso "IPv6 desligado.". Confira em PowerShell: `Get-NetAdapterBinding -ComponentID ms_tcpip6` (a coluna *Enabled* do seu adaptador deve ser `False`) e, se quiser, `ipconfig` (sem endereço IPv6 no adaptador).
 4. Clique de novo: liga outra vez. Teste negar o UAC (deve avisar "Operação cancelada" e nada mudar).
 5. **Restaurar estado original**, **Iniciar com o Windows** (reinicie a sessão e veja se o ícone volta) e **Sair**.
-6. Se tiver VPN (FortiClient, por exemplo): conecte, alterne e veja se a VPN continua de pé; o adaptador da VPN não deve mudar, a menos que esteja em `includeAdapters`.
+6. Se tiver adaptadores virtuais (Hyper-V, WSL, VPN): alterne e confira que eles não mudam, a menos que estejam em `includeAdapters`.
 7. Se algo falhar, mande o conteúdo de `%LOCALAPPDATA%\IPv6Toggle\helper.log`.
 
 ## Desenvolvimento

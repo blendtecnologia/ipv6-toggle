@@ -115,7 +115,7 @@ public class UiTextTests
     public void Explanations_match_the_other_platforms()
     {
         Assert.Equal("Ligado: sua conexão usa IPv4 e IPv6", UiText.Explanation(ToggleState.On));
-        Assert.Equal("Desligado: só IPv4. Útil com VPN para evitar vazamentos", UiText.Explanation(ToggleState.Off));
+        Assert.Equal("Desligado: sua conexão usa só IPv4", UiText.Explanation(ToggleState.Off));
         Assert.Equal("Parcial: desligado em algumas redes", UiText.Explanation(ToggleState.Partial));
         foreach (var s in Enum.GetValues<ToggleState>())
         {

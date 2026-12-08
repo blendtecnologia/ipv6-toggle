@@ -7,7 +7,7 @@ final class UITextTests: XCTestCase {
 
     func testExplanationsMatchOtherPlatforms() {
         XCTAssertEqual(UIText.explanation(.enabled), "Ligado: sua conexão usa IPv4 e IPv6")
-        XCTAssertEqual(UIText.explanation(.disabled), "Desligado: só IPv4. Útil com VPN para evitar vazamentos")
+        XCTAssertEqual(UIText.explanation(.disabled), "Desligado: sua conexão usa só IPv4")
         XCTAssertEqual(UIText.explanation(.mixed), "Parcial: desligado em algumas redes")
         for s in [OverallState.enabled, .disabled, .mixed, .unknown] {
             for t in technical {

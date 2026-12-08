@@ -169,7 +169,11 @@ jobs:
           test "$(wc -l < SHA256SUMS.txt)" -eq 4
       - name: Notas da release
         run: |
-          sed "s/@VERSION@/$VERSION/g" .github/release-notes.md > notes.md
+          # "Novidades" = seção "### Resumo" da versão no CHANGELOG.md
+          awk -v v="## [$VERSION]" 'index($0, v) == 1 {inv=1; next} inv && /^## \[/ {exit} inv && /^### Resumo/ {inr=1; next} inr && /^### / {exit} inr' CHANGELOG.md \
+            | sed -e '/^Detalhes abaixo/d' > novidades.md
+          [ -s novidades.md ] || echo "Veja o [CHANGELOG](https://github.com/blendtecnologia/ipv6-toggle/blob/main/CHANGELOG.md)." > novidades.md
+          sed "s/@VERSION@/$VERSION/g" .github/release-notes.md | awk 'FNR==NR {n = n $0 "\n"; next} /^@NOVIDADES@$/ {printf "%s", n; next} {print}' novidades.md - > notes.md
           { echo; echo '### SHA-256'; echo; echo '```'; cat assets/SHA256SUMS.txt; echo '```'; } >> notes.md
           cat notes.md
       - name: Criar a release (ou atualizar os assets, se já existir)
