@@ -149,3 +149,13 @@ test('acessibilidade e mensagens de conclusão', () => {
     assert.match(UI.doneMessage('mixed'), /parte das redes/);
     assert.match(UI.doneMessage('disabled'), /só IPv4/);
 });
+
+test('detalhes técnicos: versão e autor vêm do metadata.json e levam ao site', () => {
+    const meta = JSON.parse(readFileSync(new URL('../ipv6-toggle@blendtecnologia.com.br/metadata.json', import.meta.url), 'utf8'));
+    const items = UI.aboutItems(meta);
+    assert.deepEqual(items.map(i => i.text), [`Versão: ${meta['version-name']}`, 'Autor: Blend Tecnologia']);
+    for (const i of items)
+        assert.equal(i.url, 'https://blendtecnologia.com.br');
+    assert.equal(UI.aboutItems({'version-name': '9.8.7', author: 'X', 'author-url': 'https://x'})[0].text, 'Versão: 9.8.7');
+    assert.equal(UI.aboutItems({version: 3, author: 'X'})[0].text, 'Versão: 3');
+});

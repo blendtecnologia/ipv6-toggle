@@ -24,6 +24,15 @@ do metadata (exigido pelo GNOME) segue à parte: 1 = 1.0.0.
   com o mesmo desenho (ligado) em 16–256 px; testes da geometria.
 - `docs/icone-estados.png` com os quatro estados.
 
+### Menus e barra
+- Linux: o botão da barra tinha 12 px a mais de largura que os indicadores do GNOME. O tema dá `padding: 0 6px` a todo
+  `.system-status-icon` solto num `.panel-button`; os indicadores do próprio GNOME ficam num
+  `.panel-status-indicators-box`, que zera esse padding. O ícone agora fica num box assim, com a mesma largura dos outros.
+- "Detalhes técnicos" termina com **Versão: 1.0.0** e **Autor: Blend Tecnologia**; clicar em qualquer um abre
+  https://blendtecnologia.com.br no navegador padrão. Linux: versão, autor e site vêm do `metadata.json`
+  (`version-name`, novos `author` e `author-url`; `url` continua sendo o repositório). macOS: versão do bundle
+  (`CFBundleShortVersionString`), `NSWorkspace.open`. Windows: versão do assembly, `Process.Start` com `UseShellExecute`.
+
 ## [1.0.0] - 2026-12-08
 
 Primeira release pública, com pacotes para Linux, macOS e Windows em

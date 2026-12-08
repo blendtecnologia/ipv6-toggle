@@ -18,6 +18,13 @@ public static class UiText
     public const string OpenLog = "Abrir log";
     public const string OpenConfigFolder = "Abrir pasta de configuração";
     public const string Refresh = "Atualizar";
+    public const string Author = "Blend Tecnologia";
+    public const string AuthorUrl = "https://blendtecnologia.com.br";
+    public const string AuthorLine = "Autor: " + Author;
+    public const string SiteOpenFailed = "Não foi possível abrir o site.";
+
+    /// <summary>Fim de "Detalhes técnicos": versão do assembly (1.0.0, sem a revisão); clicar abre <see cref="AuthorUrl"/>.</summary>
+    public static string VersionLine(Version? v) => "Versão: " + (v is null ? "?" : v.ToString(3));
     public const string Restore = "Restaurar estado original";
     public const string Autostart = "Iniciar com o Windows";
     public const string Quit = "Sair";

@@ -12,7 +12,7 @@ Faz parte do projeto IPv6 Toggle (`br.com.blendtecnologia.ipv6toggle`), que tamb
 | **? cinza** | nenhum adaptador físico ativo (ou falha ao ler) |
 
 > **Status honesto:** **ainda não foi usado num PC com Windows.** A lógica (leitura do estado, decisão on/off/parcial,
-> validação de argumentos) tem 96 testes automatizados que passam. No CI (Windows do GitHub), o exe é compilado, inicia,
+> validação de argumentos) tem 98 testes automatizados que passam. No CI (Windows do GitHub), o exe é compilado, inicia,
 > recusa argumentos inválidos e lê os adaptadores de verdade. **Não testados:** o ícone na bandeja, o menu, o UAC e a troca real do IPv6.
 > Veja [Limitações](#limitações) e [Como testar](#como-testar-num-pc-com-windows).
 
@@ -41,7 +41,7 @@ Se baixou o zip pelo navegador, também pode ajudar: botão direito no zip → P
   - **IPv6** (marcado = ligado) e uma linha explicando o estado ("Ligado: sua conexão usa IPv4 e IPv6",
     "Desligado: só IPv4. Útil com VPN para evitar vazamentos" ou "Parcial: desligado em algumas redes")
   - **Suas redes**: cada adaptador com o estado, por exemplo `Wi-Fi: Desligado` ou `Cabo de rede: Ligado (desconectado)`
-  - **Detalhes técnicos**: valores crus por adaptador, **Abrir log**, **Abrir pasta de configuração** e **Atualizar**
+  - **Detalhes técnicos**: valores crus por adaptador, **Abrir log**, **Abrir pasta de configuração**, **Atualizar** e, no fim, **Versão** (do assembly) e **Autor: Blend Tecnologia**, que abrem https://blendtecnologia.com.br
   - **Restaurar estado original**: volta cada adaptador ao estado de antes do primeiro "desligar" (veja abaixo)
   - **Iniciar com o Windows** (marca/desmarca)
   - **Sair**
@@ -140,7 +140,7 @@ windows/
 ├── src/
 │   ├── IPv6Toggle.Core/           lógica pura (net8.0): parse, política, estado, validação, scripts
 │   └── IPv6Toggle.App/            WinForms: bandeja, UAC (runas), modo helper, autostart, ícones
-└── tests/IPv6Toggle.Core.Tests/   xUnit (96 testes)
+└── tests/IPv6Toggle.Core.Tests/   xUnit (98 testes)
 ```
 
 Requer o **.NET 8 SDK**.

@@ -44,7 +44,7 @@ test:
 
 lint:
 	shellcheck -S warning $(SHELL_SCRIPTS)
-	python3 -c 'import json,re,sys; m=json.load(open("$(SRC)/metadata.json")); assert m["uuid"]=="$(UUID)", m["uuid"]; assert isinstance(m["version"], int); assert m.get("url","").startswith("https://"); assert re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", m.get("version-name","")); print("metadata.json ok")'
+	python3 -c 'import json,re,sys; m=json.load(open("$(SRC)/metadata.json")); assert m["uuid"]=="$(UUID)", m["uuid"]; assert isinstance(m["version"], int); assert m.get("url","").startswith("https://"); assert m.get("author-url","").startswith("https://"); assert m.get("author"); assert re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", m.get("version-name","")); print("metadata.json ok")'
 	python3 -c 'import glob,xml.dom.minidom as x; fs=glob.glob("$(SRC)/icons/*.svg"); assert len(fs)==4, fs; [x.parse(f) for f in fs+glob.glob("helper/*.policy")]; print("svg/policy ok")'
 	@if command -v gjs >/dev/null; then \
 	  gjs -c "const s=new TextDecoder().decode(imports.gi.GLib.file_get_contents('$(SRC)/extension.js')[1]).replace(/^import .*$$/mg,'').replace(/^export default /m,''); new Function(s); print('extension.js ok (gjs)');"; \

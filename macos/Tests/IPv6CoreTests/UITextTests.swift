@@ -56,4 +56,11 @@ final class UITextTests: XCTestCase {
                        "Não foi possível desligar o IPv6. Tente de novo ou veja os detalhes técnicos.")
         XCTAssertTrue(UIText.errorMessage(turningOn: true).hasPrefix("Não foi possível ligar o IPv6."))
     }
+
+    func testAboutLines() {
+        XCTAssertEqual(UIText.versionLine("1.0.0"), "Versão: 1.0.0")
+        XCTAssertEqual(UIText.versionLine(nil), "Versão: ?")
+        XCTAssertEqual(UIText.authorLine, "Autor: Blend Tecnologia")
+        XCTAssertEqual(UIText.authorURL.absoluteString, "https://blendtecnologia.com.br")
+    }
 }

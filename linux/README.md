@@ -25,7 +25,9 @@ Os SVGs ficam em `ipv6-toggle@blendtecnologia.com.br/icons/` e são gerados por 
     "Desligado: só IPv4. Útil com VPN para evitar vazamentos" ou "Parcial: desligado em algumas redes");
   * **Suas redes**: cada rede com ícone e estado, por exemplo `Wi-Fi · MinhaRede: Desligado`,
     `Cabo de rede: Ligado` e `Túnel da VPN (fctvpn0): Desligado`;
-  * **Detalhes técnicos** (fechado): valores crus (modo, `method`, kernel), **Abrir log** e **Atualizar**.
+  * **Detalhes técnicos** (fechado): valores crus (modo, `method`, kernel), **Abrir log**, **Atualizar** e, no fim, **Versão: 1.0.0** e
+    **Autor: Blend Tecnologia** (lidos do `metadata.json`: `version-name`, `author`; clicar abre `author-url`,
+    https://blendtecnologia.com.br). O campo `url` continua sendo a página do projeto no GitHub.
 * Avisos e erros aparecem como notificação em português claro; os detalhes do erro ficam em "Detalhes técnicos".
 
 ---

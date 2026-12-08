@@ -7,7 +7,7 @@ físicos (Wi-Fi, Ethernet, adaptadores USB/Thunderbolt) e mostra o estado. Swift
 sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggle`.
 
 > ⚠️ **Status honesto:** **ainda não foi usado num Mac de verdade.** No CI (macOS do GitHub), o app compila como
-> binário universal (arm64 + x86_64), passa nos 35 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina
+> binário universal (arm64 + x86_64), passa nos 36 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina
 > (ad-hoc) o `.app`. **Não testados:** a interface SwiftUI em uso, o diálogo de administrador, o `SMAppService` e o
 > `notarize.sh`. O formato exato da saída do `networksetup` em Macs reais ainda precisa ser conferido: os testes usam
 > saídas de exemplo.
@@ -26,7 +26,7 @@ Só o ícone, colorido e sem texto, desenhado em código (`MenuBarIcon` em `App.
 
 Clicar abre o menu: chave **IPv6** com uma linha explicando o estado ("Ligado: sua conexão usa IPv4 e IPv6",
 "Desligado: só IPv4. Útil com VPN para evitar vazamentos", "Parcial: desligado em algumas redes"), **Suas redes**
-(por exemplo `Wi-Fi: Desligado`), o submenu **Detalhes técnicos** (valores crus do `networksetup` e Atualizar),
+(por exemplo `Wi-Fi: Desligado`), o submenu **Detalhes técnicos** (valores crus do `networksetup`, Atualizar e, no fim, **Versão** do bundle e **Autor: Blend Tecnologia**, que abrem https://blendtecnologia.com.br),
 **Abrir no login** e **Sair**. Os textos ficam em `Sources/IPv6Core/UIText.swift`.
 O estado é relido a cada 30 s e ao acordar do repouso.
 

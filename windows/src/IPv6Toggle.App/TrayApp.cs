@@ -322,6 +322,10 @@ internal sealed class TrayApp : ApplicationContext
         details.DropDownItems.Add(new ToolStripMenuItem(UiText.OpenLog, null, (_, _) => OpenLog()));
         details.DropDownItems.Add(new ToolStripMenuItem(UiText.OpenConfigFolder, null, (_, _) => OpenFolder(_store.Directory)));
         details.DropDownItems.Add(new ToolStripMenuItem(UiText.Refresh, null, (_, _) => _ = RefreshAsync()));
+        // versão (do assembly) e autor: abrem o site da Blend Tecnologia
+        details.DropDownItems.Add(new ToolStripSeparator());
+        details.DropDownItems.Add(new ToolStripMenuItem(UiText.VersionLine(typeof(TrayApp).Assembly.GetName().Version), null, (_, _) => OpenSite()));
+        details.DropDownItems.Add(new ToolStripMenuItem(UiText.AuthorLine, null, (_, _) => OpenSite()));
         _menu.Items.Add(details);
 
         // 4) opções
@@ -333,6 +337,12 @@ internal sealed class TrayApp : ApplicationContext
     }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
+
+    private void OpenSite()
+    {
+        try { Process.Start(new ProcessStartInfo(UiText.AuthorUrl) { UseShellExecute = true }); }
+        catch (Exception) { Balloon(UiText.SiteOpenFailed, ToolTipIcon.Warning); }
+    }
 
     private void OpenLog()
     {

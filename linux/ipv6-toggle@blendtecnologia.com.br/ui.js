@@ -20,6 +20,9 @@ export const TEXT = {
     fixedSuffix: ' (configuração fixa)',
     logMissing: 'Ainda não há log. Ele é criado na primeira vez que o IPv6 é ligado ou desligado.',
     logOpenFailed: 'Não foi possível abrir o log.',
+    versionLabel: 'Versão',
+    authorLabel: 'Autor',
+    siteOpenFailed: 'Não foi possível abrir o site.',
     manualSysctl: 'O IPv6 foi desligado manualmente no sistema e só volta depois de reiniciar o computador.',
 };
 
@@ -196,4 +199,17 @@ export function doneMessage(effective) {
 /** Nome acessível do botão no painel (leitores de tela). */
 export function accessibleName(effective) {
     return `${stateInfo(effective).title}. Clique para alternar; clique direito para mais opções.`;
+}
+
+/**
+ * Fim do submenu "Detalhes técnicos": versão e autor, ambos levando ao site do autor.
+ * Tudo vem do metadata.json (version-name, author, author-url), nada fixo no código.
+ */
+export function aboutItems(metadata = {}) {
+    const version = metadata['version-name'] ?? (metadata.version !== undefined ? String(metadata.version) : '?');
+    const url = metadata['author-url'] ?? metadata.url ?? null;
+    return [
+        {text: `${TEXT.versionLabel}: ${version}`, url},
+        {text: `${TEXT.authorLabel}: ${metadata.author ?? '?'}`, url},
+    ];
 }

@@ -114,6 +114,12 @@ struct MenuContent: View {
             Divider()
             Button(UIText.refresh) { model.refresh() }
                 .disabled(model.busy)
+            // versão (do bundle) e autor: abrem o site da Blend Tecnologia
+            Divider()
+            Button(UIText.versionLine(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)) {
+                NSWorkspace.shared.open(UIText.authorURL)
+            }
+            Button(UIText.authorLine) { NSWorkspace.shared.open(UIText.authorURL) }
         }
 
         Divider()

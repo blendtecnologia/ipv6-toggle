@@ -10,6 +10,11 @@ public enum UIText {
     public static let noNetworks = "Nenhuma rede encontrada"
     public static let detailsTitle = "Detalhes técnicos"
     public static let refresh = "Atualizar"
+    public static let author = "Blend Tecnologia"
+    public static let authorURL = URL(string: "https://blendtecnologia.com.br")!
+    /// Fim de "Detalhes técnicos": versão do bundle (CFBundleShortVersionString) e autor; ambos abrem `authorURL`.
+    public static func versionLine(_ version: String?) -> String { "Versão: \(version ?? "?")" }
+    public static let authorLine = "Autor: \(author)"
     public static let launchAtLogin = "Abrir no login"
     public static let quit = "Sair"
     public static let busy = "Aguarde…"

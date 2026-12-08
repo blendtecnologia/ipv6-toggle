@@ -50,7 +50,12 @@ class Ipv6Indicator extends PanelMenu.Button {
             style_class: 'system-status-icon ipv6-toggle-icon',
             y_align: Clutter.ActorAlign.CENTER,
         });
-        this.add_child(this._icon);
+        // O tema dá "padding: 0 6px" a todo .system-status-icon solto num .panel-button; os indicadores do
+        // próprio GNOME ficam dentro de um .panel-status-indicators-box, que zera esse padding. Fazemos igual,
+        // para o botão ter a mesma largura dos outros (sem 12 px extras).
+        const box = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
+        box.add_child(this._icon);
+        this.add_child(box);
         this.accessible_name = UI.accessibleName('unknown');
 
         // --- menu ---
@@ -89,6 +94,10 @@ class Ipv6Indicator extends PanelMenu.Button {
         this._detailsMenu.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._detailsMenu.menu.addAction(UI.TEXT.openLog, () => this._openLog());
         this._detailsMenu.menu.addAction(UI.TEXT.refresh, () => this._refresh());
+        // versão e autor (do metadata.json); clicar abre o site do autor
+        this._detailsMenu.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        for (const item of UI.aboutItems(ext.metadata))
+            this._detailsMenu.menu.addAction(item.text, () => this._openUrl(item.url));
 
         // Reage a mudanças do NetworkManager (troca de Wi-Fi, VPN, cabo...)
         this._nmSub = Gio.DBus.system.signal_subscribe(
@@ -211,6 +220,17 @@ class Ipv6Indicator extends PanelMenu.Button {
         } catch (e) {
             console.warn(`ipv6-toggle abrir log: ${e.message ?? e}`);
             this._notify(UI.TEXT.logOpenFailed);
+        }
+    }
+
+    _openUrl(url) {
+        if (!url)
+            return;
+        try {
+            Gio.AppInfo.launch_default_for_uri(url, null);
+        } catch (e) {
+            console.warn(`ipv6-toggle abrir site: ${e.message ?? e}`);
+            this._notify(UI.TEXT.siteOpenFailed);
         }
     }
 
