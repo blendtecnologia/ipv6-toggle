@@ -7,7 +7,7 @@ físicos (Wi-Fi, Ethernet, adaptadores USB/Thunderbolt) e mostra o estado. Swift
 sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggle`.
 
 > ⚠️ **Status honesto:** **ainda não foi usado num Mac de verdade.** No CI (macOS do GitHub), o app compila como
-> binário universal (arm64 + x86_64), passa nos 26 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina
+> binário universal (arm64 + x86_64), passa nos 32 testes XCTest da lógica (`IPv6Core`) e o `build.sh` gera e assina
 > (ad-hoc) o `.app`. **Não testados:** a interface SwiftUI em uso, o diálogo de administrador, o `SMAppService` e o
 > `notarize.sh`. O formato exato da saída do `networksetup` em Macs reais ainda precisa ser conferido: os testes usam
 > saídas de exemplo.
@@ -21,7 +21,10 @@ sem ícone no Dock (`LSUIElement`). Bundle ID: `br.com.blendtecnologia.ipv6toggl
 | `exclamationmark.triangle` + `v6 ?` | misto (alguns ligados, outros desligados) |
 | `questionmark.circle` + `v6 ?` | desconhecido (erro ao ler o `networksetup`) |
 
-Clicar abre o menu: estado por serviço, **Ligar/Desligar IPv6**, Atualizar, **Abrir no login** e Sair.
+Clicar abre o menu: chave **IPv6** com uma linha explicando o estado ("Ligado: sua conexão usa IPv4 e IPv6",
+"Desligado: só IPv4. Útil com VPN para evitar vazamentos", "Parcial: desligado em algumas redes"), **Suas redes**
+(por exemplo `Wi-Fi: Desligado`), o submenu **Detalhes técnicos** (valores crus do `networksetup` e Atualizar),
+**Abrir no login** e **Sair**. Os textos ficam em `Sources/IPv6Core/UIText.swift`.
 O estado é relido a cada 30 s e ao acordar do repouso.
 
 ## Como funciona
@@ -67,7 +70,7 @@ Requisitos: macOS 13+, Xcode 15+ ou Command Line Tools (`xcode-select --install`
 
 ```bash
 cd macos
-swift test                    # 26 testes da lógica (também roda no Linux)
+swift test                    # 32 testes da lógica (também roda no Linux)
 ./build.sh                    # → dist/IPv6Toggle.app e dist/IPv6Toggle-1.0.0-macos-universal.zip (arm64+x86_64, assinatura ad-hoc)
 ARCHS=arm64 ./build.sh        # mais rápido, só Apple Silicon (→ IPv6Toggle-1.0.0-macos-arm64.zip)
 open dist/IPv6Toggle.app

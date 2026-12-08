@@ -39,6 +39,7 @@ uninstall:
 
 test:
 	tests/run-tests.sh
+	@if command -v node >/dev/null; then node --test tests/ui.test.mjs; else echo "(node ausente: testes de ui.js pulados)"; fi
 	@unzip -l $(ZIP) >/dev/null 2>&1 && tests/check-pack.sh $(ZIP) || echo "(pack ainda não gerado; check do zip pulado)"
 
 lint:
@@ -50,6 +51,7 @@ lint:
 	elif command -v node >/dev/null; then \
 	  cp $(SRC)/extension.js $(DIST)/.check.mjs 2>/dev/null || { mkdir -p $(DIST); cp $(SRC)/extension.js $(DIST)/.check.mjs; }; \
 	  node --check $(DIST)/.check.mjs && rm -f $(DIST)/.check.mjs && echo "extension.js ok (node)"; \
+	  node --input-type=module -e "await import('$(abspath $(SRC))/ui.js')" && echo "ui.js ok (node)"; \
 	else echo "sem gjs/node: check de sintaxe do JS pulado"; fi
 
 clean:

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Samuel Edson / Blend Tecnologia
+// Os textos ficam em IPv6Core/UIText.swift (mesmo vocabulário do Linux e do Windows).
 #if canImport(SwiftUI) && canImport(AppKit)
 import SwiftUI
 import AppKit
@@ -15,9 +16,10 @@ struct IPv6ToggleApp: App {
             MenuContent(model: model)
         } label: {
             HStack(spacing: 2) {
-                Image(systemName: model.symbolName)
-                Text(model.barText)
+                Image(systemName: UIText.symbolName(model.overall))
+                Text(UIText.barText(model.overall))
             }
+            .accessibilityLabel(UIText.accessibilityLabel(model.overall))
         }
         .menuBarExtraStyle(.menu)
     }
@@ -27,24 +29,45 @@ struct MenuContent: View {
     @ObservedObject var model: ToggleModel
 
     var body: some View {
-        Text(model.headline)
-        ForEach(model.detailLines, id: \.self) { line in
-            Text(line)
+        // 1) interruptor + explicação
+        Toggle(UIText.switchLabel, isOn: Binding(
+            get: { UIText.switchIsOn(model.overall) },
+            set: { model.set(enabled: $0) }
+        ))
+        .disabled(model.busy)
+        Text(model.busy ? UIText.busy : UIText.explanation(model.overall))
+        if let message = model.message {
+            Text(message)
         }
-        if let error = model.lastError {
-            Text("Erro: \(error)")
-        }
+
+        // 2) suas redes
         Divider()
-        Button(model.overall == .disabled ? "Ligar IPv6" : "Desligar IPv6") { model.toggle() }
-            .disabled(model.busy)
-        Button("Atualizar") { model.refresh() }
-            .disabled(model.busy)
-        Toggle("Abrir no login", isOn: Binding(
+        Section(UIText.networksTitle) {
+            let rows = UIText.networkRows(model.snapshot)
+            if rows.isEmpty {
+                Text(UIText.noNetworks)
+            } else {
+                ForEach(rows, id: \.self) { Text($0) }
+            }
+        }
+
+        // 3) detalhes técnicos (submenu)
+        Divider()
+        Menu(UIText.detailsTitle) {
+            ForEach(UIText.technicalLines(model.snapshot, overall: model.overall, lastError: model.lastError), id: \.self) {
+                Text($0)
+            }
+            Divider()
+            Button(UIText.refresh) { model.refresh() }
+                .disabled(model.busy)
+        }
+
+        Divider()
+        Toggle(UIText.launchAtLogin, isOn: Binding(
             get: { model.launchAtLogin },
             set: { model.setLaunchAtLogin($0) }
         ))
-        Divider()
-        Button("Sair") { NSApplication.shared.terminate(nil) }
+        Button(UIText.quit) { NSApplication.shared.terminate(nil) }
     }
 }
 
@@ -53,6 +76,9 @@ final class ToggleModel: ObservableObject {
     @Published var overall: OverallState = .unknown
     @Published var snapshot = Snapshot(states: [])
     @Published var busy = false
+    /// Mensagem em português simples para o usuário (erro, cancelamento).
+    @Published var message: String?
+    /// Erro cru, só para "Detalhes técnicos".
     @Published var lastError: String?
     @Published var launchAtLogin = (SMAppService.mainApp.status == .enabled)
 
@@ -71,41 +97,6 @@ final class ToggleModel: ObservableObject {
         }
     }
 
-    var symbolName: String {
-        switch overall {
-        case .enabled: return "network"
-        case .disabled: return "network.slash"
-        case .mixed: return "exclamationmark.triangle"
-        case .unknown: return "questionmark.circle"
-        }
-    }
-
-    var barText: String {
-        switch overall {
-        case .enabled: return "v6"
-        case .disabled: return "v6 off"
-        case .mixed: return "v6 ?"
-        case .unknown: return "v6 ?"
-        }
-    }
-
-    var headline: String {
-        switch overall {
-        case .enabled: return "IPv6 ligado"
-        case .disabled: return "IPv6 desligado"
-        case .mixed: return "IPv6 parcialmente ligado"
-        case .unknown: return "IPv6: estado desconhecido"
-        }
-    }
-
-    var detailLines: [String] {
-        var lines = snapshot.managed.map { "\($0.service.name): \($0.method?.displayName ?? "?")" }
-        for s in snapshot.skipped {
-            lines.append("\(s.service.name): \(s.method?.displayName ?? "?") (não alterado)")
-        }
-        return lines
-    }
-
     func refresh() {
         guard !busy else { return }
         let controller = self.controller
@@ -119,18 +110,20 @@ final class ToggleModel: ObservableObject {
                     self.overall = snap.overall
                     self.lastError = nil
                 case .failure(let error):
+                    self.overall = .unknown
                     self.lastError = String(describing: error)
                 }
             }
         }
     }
 
-    func toggle() {
+    func set(enabled: Bool) {
         guard !busy else { return }
         busy = true
+        message = nil
         let controller = self.controller
         Task.detached {
-            let result = Result { try controller.toggle() }
+            let result = Result { try controller.set(enabled: enabled) }
             let fresh = Result { try controller.snapshot() }
             await MainActor.run { [weak self] in
                 guard let self else { return }
@@ -140,8 +133,15 @@ final class ToggleModel: ObservableObject {
                     self.overall = snap.overall
                 }
                 switch result {
-                case .success: self.lastError = nil
-                case .failure(let error): self.lastError = String(describing: error)
+                case .success(.cancelled):
+                    self.message = UIText.cancelled
+                case .success:
+                    self.lastError = nil
+                case .failure(let error as ControllerError) where error == .noServices:
+                    self.message = UIText.noServices
+                case .failure(let error):
+                    self.lastError = String(describing: error)
+                    self.message = UIText.errorMessage(turningOn: enabled)
                 }
             }
         }
@@ -153,6 +153,7 @@ final class ToggleModel: ObservableObject {
             lastError = nil
         } catch {
             lastError = "abrir no login: \(error.localizedDescription)"
+            message = "Não foi possível mudar a opção \"Abrir no login\". Veja os detalhes técnicos."
         }
         launchAtLogin = (SMAppService.mainApp.status == .enabled)
     }

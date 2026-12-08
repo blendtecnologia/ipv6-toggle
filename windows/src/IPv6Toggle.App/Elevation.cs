@@ -19,7 +19,7 @@ internal static class Elevation
     {
         var exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe))
-            return new ElevationResult(ElevationOutcome.Failed, -1, "Não foi possível localizar o executável.");
+            return new ElevationResult(ElevationOutcome.Failed, -1, "Environment.ProcessPath vazio");
 
         var psi = new ProcessStartInfo(exe, HelperArgs.Format(request))
         {
@@ -32,29 +32,19 @@ internal static class Elevation
         {
             using var p = Process.Start(psi);
             if (p is null)
-                return new ElevationResult(ElevationOutcome.Failed, -1, "Não foi possível iniciar o helper.");
+                return new ElevationResult(ElevationOutcome.Failed, -1, "Process.Start devolveu null");
             await p.WaitForExitAsync().ConfigureAwait(false);
             return p.ExitCode == HelperExitCodes.Ok
                 ? new ElevationResult(ElevationOutcome.Ok, 0, "")
-                : new ElevationResult(ElevationOutcome.Failed, p.ExitCode, Describe(p.ExitCode));
+                : new ElevationResult(ElevationOutcome.Failed, p.ExitCode, UiText.HelperExitDetail(p.ExitCode));
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == ErrorCancelled)
         {
-            return new ElevationResult(ElevationOutcome.Cancelled, ErrorCancelled, "Operação cancelada (UAC negado).");
+            return new ElevationResult(ElevationOutcome.Cancelled, ErrorCancelled, "UAC negado (1223)");
         }
         catch (Win32Exception ex)
         {
-            return new ElevationResult(ElevationOutcome.Failed, ex.NativeErrorCode, "Falha ao pedir elevação: " + ex.Message);
+            return new ElevationResult(ElevationOutcome.Failed, ex.NativeErrorCode, "runas: " + ex.Message);
         }
     }
-
-    private static string Describe(int code) => code switch
-    {
-        HelperExitCodes.BadArguments => "O helper recusou os argumentos.",
-        HelperExitCodes.NotAdmin => "O helper não recebeu privilégio de administrador.",
-        HelperExitCodes.ValidationFailed => "Os adaptadores mudaram ou não são gerenciáveis. Tente de novo.",
-        HelperExitCodes.QueryFailed => "O helper não conseguiu ler os adaptadores.",
-        HelperExitCodes.PowerShellFailed => "O Windows recusou a alteração (veja %LOCALAPPDATA%\\IPv6Toggle\\helper.log).",
-        _ => "O helper terminou com erro " + code + ".",
-    };
 }

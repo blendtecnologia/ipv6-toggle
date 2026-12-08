@@ -64,6 +64,23 @@ final class ControllerTests: XCTestCase {
         XCTAssertTrue(store.load().isEmpty)
     }
 
+    func testSetEnabledFromMixedTurnsEverythingOn() throws {
+        let r = FakeRunner()
+        r.info = ["USB 10/100/1000 LAN": Fixtures.infoOff, "Wi-Fi": Fixtures.infoAutomatic, "Ethernet, Dock": Fixtures.infoManual]
+        let out = try IPv6Controller(runner: r, store: tmpStore()).set(enabled: true)
+        XCTAssertEqual(out, .applied(target: .enabled, changed: ["USB 10/100/1000 LAN"]))
+        let script = r.calls.first { $0.first == osascriptPath }![7]
+        XCTAssertTrue(script.contains("-setv6automatic 'USB 10/100/1000 LAN'"))
+        XCTAssertFalse(script.contains("'Wi-Fi'"))
+    }
+
+    func testSetDisabledWhenAlreadyOffDoesNothing() throws {
+        let r = FakeRunner()
+        r.info = ["USB 10/100/1000 LAN": Fixtures.infoOff, "Wi-Fi": Fixtures.infoOff, "Ethernet, Dock": Fixtures.infoManual]
+        XCTAssertEqual(try IPv6Controller(runner: r, store: tmpStore()).set(enabled: false), .nothingToDo)
+        XCTAssertTrue(r.calls.filter { $0.first == osascriptPath }.isEmpty)
+    }
+
     func testCancelledKeepsStoreRecordButReportsCancelled() throws {
         let r = FakeRunner()
         r.info = ["USB 10/100/1000 LAN": Fixtures.infoAutomatic, "Wi-Fi": Fixtures.infoAutomatic, "Ethernet, Dock": Fixtures.infoManual]

@@ -1,8 +1,8 @@
 // IPv6 Toggle — extensão GNOME Shell (45–50, módulos ESM).
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright (C) 2026 Samuel Edson / Blend Tecnologia
-// Clique esquerdo no ícone: liga/desliga IPv6. Clique direito: menu com detalhes.
-// Toda a lógica de rede fica em bin/ipv6-toggle (bash + nmcli, sem sudo).
+// Clique esquerdo no ícone: liga/desliga IPv6. Clique direito: menu.
+// Toda a lógica de rede fica em bin/ipv6-toggle (bash + nmcli, sem sudo); os textos ficam em ui.js.
 
 import GObject from 'gi://GObject';
 import GLib from 'gi://GLib';
@@ -15,50 +15,30 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import * as UI from './ui.js';
+
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async');
 
 const POLL_SECONDS = 20;       // pega mudanças feitas fora (ex.: sysctl manual)
 const NM_DEBOUNCE_MS = 1500;   // espera o NM assentar após mudanças de conexão
-
-const STATE_TEXT = {
-    enabled: 'IPv6 ligado',
-    disabled: 'IPv6 desligado',
-    mixed: 'IPv6 parcialmente ligado',
-    unknown: 'IPv6: estado desconhecido',
-};
-
-function parseStatus(text) {
-    const st = {conns: [], vpnifs: [], warnings: []};
-    for (const line of text.split('\n')) {
-        const i = line.indexOf('=');
-        if (i < 0)
-            continue;
-        const key = line.slice(0, i);
-        const val = line.slice(i + 1);
-        if (key === 'conn') {
-            const [uuid, type, dev, method, kernel, global, ...name] = val.split('|');
-            st.conns.push({uuid, type, dev, method, kernel, global: global === '1', name: name.join('|')});
-        } else if (key === 'vpnif') {
-            const [dev, kernel] = val.split('|');
-            st.vpnifs.push({dev, kernel});
-        } else if (key === 'warning') {
-            st.warnings.push(val);
-        } else {
-            st[key] = val;
-        }
-    }
-    return st;
-}
+const STATE_CLASSES = ['ipv6-toggle-on', 'ipv6-toggle-off', 'ipv6-toggle-mixed'];
 
 const Ipv6Indicator = GObject.registerClass(
 class Ipv6Indicator extends PanelMenu.Button {
     _init(ext) {
-        super._init(0.5, 'IPv6 Toggle', false);
+        super._init(0.5, UI.TEXT.appName, false);
+        // GNOME 50+: o PanelMenu.Button abre o menu por um Clutter.ClickGesture (qualquer botão) e não
+        // tem mais vfunc_event próprio. Desligamos o gesto e tratamos os cliques em vfunc_event abaixo.
+        this._ownClicks = Boolean(this._clickGesture);
+        this._clickGesture?.set_enabled(false);
         this._ext = ext;
         this._script = GLib.build_filenamev([ext.path, 'bin', 'ipv6-toggle']);
+        this._logFile = GLib.build_filenamev([GLib.get_user_state_dir(), 'ipv6-toggle', 'log']);
         this._busy = false;
         this._cancellable = new Gio.Cancellable();
         this._state = 'unknown';
+        this._lastStatus = {conns: [], vpnifs: [], warnings: []};
+        this._lastError = null;
 
         this._icons = {};
         for (const s of ['on', 'off', 'mixed']) {
@@ -66,6 +46,7 @@ class Ipv6Indicator extends PanelMenu.Button {
                 GLib.build_filenamev([ext.path, 'icons', `ipv6-${s}-symbolic.svg`]));
         }
 
+        // --- painel ---
         const box = new St.BoxLayout({style_class: 'panel-status-menu-box'});
         this._icon = new St.Icon({gicon: this._icons.mixed, style_class: 'system-status-icon'});
         this._label = new St.Label({
@@ -76,17 +57,44 @@ class Ipv6Indicator extends PanelMenu.Button {
         box.add_child(this._icon);
         box.add_child(this._label);
         this.add_child(box);
+        this.accessible_name = UI.accessibleName('unknown');
 
-        // Menu (clique direito/meio)
-        this._header = new PopupMenu.PopupMenuItem(STATE_TEXT.unknown, {reactive: false});
-        this.menu.addMenuItem(this._header);
-        this._details = new PopupMenu.PopupMenuSection();
-        this.menu.addMenuItem(this._details);
+        // --- menu ---
+        this.menu.box.add_style_class_name('ipv6-toggle-menu');
+
+        // 1) interruptor + explicação
+        this._switch = new PopupMenu.PopupSwitchMenuItem(UI.TEXT.switchLabel, false);
+        this._switch.label.add_style_class_name('ipv6-toggle-switch-label');
+        // No GNOME 50, setToggleState() também emite 'toggled': ignoramos as mudanças feitas pelo próprio código.
+        this._syncingSwitch = false;
+        this._switch.connect('toggled', (_item, on) => {
+            if (!this._syncingSwitch)
+                this._run(on ? 'enable' : 'disable');
+        });
+        this.menu.addMenuItem(this._switch);
+
+        this._explanation = new PopupMenu.PopupMenuItem(UI.stateInfo('unknown').explanation, {reactive: false, can_focus: false});
+        this._explanation.label.add_style_class_name('ipv6-toggle-explanation');
+        this._explanation.label.clutter_text.line_wrap = true;
+        this.menu.addMenuItem(this._explanation);
+
+        // 2) suas redes
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this._toggleItem = new PopupMenu.PopupSwitchMenuItem('IPv6', false);
-        this._toggleItem.connect('toggled', (_item, on) => this._run(on ? 'enable' : 'disable'));
-        this.menu.addMenuItem(this._toggleItem);
-        this.menu.addAction('Atualizar', () => this._refresh());
+        const title = new PopupMenu.PopupMenuItem(UI.TEXT.networksTitle, {reactive: false, can_focus: false});
+        title.label.add_style_class_name('ipv6-toggle-section-title');
+        this.menu.addMenuItem(title);
+        this._networks = new PopupMenu.PopupMenuSection();
+        this.menu.addMenuItem(this._networks);
+
+        // 3) detalhes técnicos (submenu fechado)
+        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        this._detailsMenu = new PopupMenu.PopupSubMenuMenuItem(UI.TEXT.detailsTitle);
+        this.menu.addMenuItem(this._detailsMenu);
+        this._detailLines = new PopupMenu.PopupMenuSection();
+        this._detailsMenu.menu.addMenuItem(this._detailLines);
+        this._detailsMenu.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        this._detailsMenu.menu.addAction(UI.TEXT.openLog, () => this._openLog());
+        this._detailsMenu.menu.addAction(UI.TEXT.refresh, () => this._refresh());
 
         // Reage a mudanças do NetworkManager (troca de Wi-Fi, VPN, cabo...)
         this._nmSub = Gio.DBus.system.signal_subscribe(
@@ -99,17 +107,24 @@ class Ipv6Indicator extends PanelMenu.Button {
             return GLib.SOURCE_CONTINUE;
         });
 
+        this._render();
         this._refresh();
     }
 
     vfunc_event(event) {
         // Um clique esquerdo alterna direto; os outros botões abrem o menu.
-        if (event.type() === Clutter.EventType.BUTTON_PRESS &&
-            event.get_button() === Clutter.BUTTON_PRIMARY) {
-            this._run('toggle');
-            return Clutter.EVENT_STOP;
+        if (event.type() === Clutter.EventType.BUTTON_PRESS) {
+            if (event.get_button() === Clutter.BUTTON_PRIMARY) {
+                this._run('toggle');
+                return Clutter.EVENT_STOP;
+            }
+            if (this._ownClicks) {
+                this.menu.toggle();
+                return Clutter.EVENT_STOP;
+            }
         }
-        return super.vfunc_event(event);
+        // GNOME 45–49: o Button ainda trata eventos em vfunc_event; no 50+ não há implementação-pai.
+        return this._ownClicks ? Clutter.EVENT_PROPAGATE : super.vfunc_event(event);
     }
 
     async _exec(arg) {
@@ -125,18 +140,31 @@ class Ipv6Indicator extends PanelMenu.Button {
         return out ?? '';
     }
 
+    _notify(body) {
+        Main.notify(UI.TEXT.appName, body);
+    }
+
     async _run(arg) {
         if (this._busy)
             return;
+        const before = this._state;
         this._setBusy(true);
         try {
-            const st = parseStatus(await this._exec(arg));
+            const st = UI.parseStatus(await this._exec(arg));
+            this._lastError = null;
             this._update(st);
-            if (st.warnings.length)
-                Main.notify('IPv6 Toggle', st.warnings.join('\n'));
+            const warnings = UI.friendlyWarnings(st.warnings);
+            if (warnings.length)
+                this._notify(warnings.join('\n'));
+            else if (st.effective === 'mixed')
+                this._notify(UI.doneMessage(st.effective));
         } catch (e) {
-            if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                Main.notify('IPv6 Toggle: erro', String(e.message ?? e));
+            if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) {
+                this._lastError = String(e.message ?? e);
+                console.warn(`ipv6-toggle ${arg}: ${this._lastError}`);
+                this._notify(UI.errorMessage(arg, before));
+                this._render();
+            }
         } finally {
             this._setBusy(false);
         }
@@ -146,10 +174,14 @@ class Ipv6Indicator extends PanelMenu.Button {
         if (this._busy)
             return;
         try {
-            this._update(parseStatus(await this._exec('status')));
+            this._update(UI.parseStatus(await this._exec('status')));
         } catch (e) {
-            if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                console.warn(`ipv6-toggle: ${e.message ?? e}`);
+            if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED)) {
+                this._lastError = String(e.message ?? e);
+                console.warn(`ipv6-toggle: ${this._lastError}`);
+                this._state = 'unknown';
+                this._render();
+            }
         }
     }
 
@@ -175,51 +207,93 @@ class Ipv6Indicator extends PanelMenu.Button {
         this._refresh();
     }
 
+    _openLog() {
+        if (!GLib.file_test(this._logFile, GLib.FileTest.EXISTS)) {
+            this._notify(UI.TEXT.logMissing);
+            return;
+        }
+        try {
+            Gio.AppInfo.launch_default_for_uri(GLib.filename_to_uri(this._logFile, null), null);
+        } catch (e) {
+            console.warn(`ipv6-toggle abrir log: ${e.message ?? e}`);
+            this._notify(UI.TEXT.logOpenFailed);
+        }
+    }
+
     _setBusy(busy) {
         this._busy = busy;
-        if (busy)
+        if (busy) {
             this.add_style_class_name('ipv6-toggle-busy');
-        else
+            this._switch.setStatus(UI.TEXT.busy);
+        } else {
             this.remove_style_class_name('ipv6-toggle-busy');
+            this._switch.setStatus(null);
+        }
     }
 
     _update(st) {
-        const state = st.effective in STATE_TEXT ? st.effective : 'unknown';
-        this._state = state;
+        this._lastStatus = st;
+        this._state = Object.hasOwn(UI.STATES, st.effective) ? st.effective : 'unknown';
+        this._render();
+    }
 
-        this.remove_style_class_name('ipv6-toggle-off');
-        this.remove_style_class_name('ipv6-toggle-mixed');
-        if (state === 'enabled') {
-            this._icon.gicon = this._icons.on;
-            this._label.text = 'v6';
-        } else if (state === 'disabled') {
-            this._icon.gicon = this._icons.off;
-            this._label.text = 'v6 off';
-            this.add_style_class_name('ipv6-toggle-off');
-        } else {
-            this._icon.gicon = this._icons.mixed;
-            this._label.text = 'v6 ?';
-            this.add_style_class_name('ipv6-toggle-mixed');
+    _render() {
+        const st = this._lastStatus;
+        const info = UI.stateInfo(this._state);
+
+        // painel
+        for (const c of STATE_CLASSES)
+            this.remove_style_class_name(c);
+        this.add_style_class_name(info.styleClass);
+        this._icon.gicon = this._icons[info.icon];
+        this._label.text = info.panelLabel;
+        this.accessible_name = UI.accessibleName(this._state);
+
+        // interruptor + explicação
+        if (this._switch.state !== info.switchOn) {
+            this._syncingSwitch = true;
+            try {
+                this._switch.setToggleState(info.switchOn);
+            } finally {
+                this._syncingSwitch = false;
+            }
+        }
+        this._switch.accessible_name = info.title;
+        this._explanation.label.text = info.explanation;
+        for (const c of STATE_CLASSES)
+            this._explanation.label.remove_style_class_name(c);
+        this._explanation.label.add_style_class_name(info.styleClass);
+
+        // suas redes
+        this._networks.removeAll();
+        const rows = UI.networkRows(st);
+        if (!rows.length) {
+            const empty = new PopupMenu.PopupMenuItem(UI.TEXT.noNetworks, {reactive: false, can_focus: false});
+            empty.label.add_style_class_name('ipv6-toggle-dim');
+            this._networks.addMenuItem(empty);
+        }
+        for (const r of rows) {
+            const item = new PopupMenu.PopupImageMenuItem(r.label, r.icon, {reactive: false, can_focus: false});
+            item.add_style_class_name('ipv6-toggle-network');
+            const state = new St.Label({
+                text: r.state,
+                style_class: `ipv6-toggle-network-state ${r.state === UI.TEXT.off ? 'ipv6-toggle-off' : r.state.startsWith(UI.TEXT.on) ? 'ipv6-toggle-on' : 'ipv6-toggle-mixed'}`,
+                x_expand: true,
+                x_align: Clutter.ActorAlign.END,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            item.add_child(state);
+            item.accessible_name = r.text;
+            this._networks.addMenuItem(item);
         }
 
-        this._header.label.text = STATE_TEXT[state];
-        this._toggleItem.setToggleState(state === 'enabled');
-
-        this._details.removeAll();
-        const add = text => {
-            const item = new PopupMenu.PopupMenuItem(text, {reactive: false});
+        // detalhes técnicos
+        this._detailLines.removeAll();
+        for (const line of UI.technicalLines(st, this._lastError)) {
+            const item = new PopupMenu.PopupMenuItem(line, {reactive: false, can_focus: false});
             item.label.add_style_class_name('ipv6-toggle-detail');
-            this._details.addMenuItem(item);
-        };
-        for (const c of st.conns) {
-            const k = c.kernel === '0' ? 'ativo' : c.kernel === '1' ? 'desativado' : '?';
-            add(`${c.name} (${c.dev || '-'}): método ${c.method}, kernel ${k}${c.global ? ', com IP global' : ''}`);
+            this._detailLines.addMenuItem(item);
         }
-        for (const v of st.vpnifs)
-            add(`Túnel ${v.dev}: IPv6 ${v.kernel === '0' ? 'ativo' : 'desativado'}`);
-        add(`Modo: ${st.mode ?? '?'} (config ${st.backend ?? '?'}) · sysctl all=${st.kernel_all ?? '?'} · helper: ${st.helper === 'yes' ? 'sim' : 'não'}`);
-        if (st.kernel_all === '1' && st.mode === 'nm')
-            add('Atenção: IPv6 desligado no kernel via sysctl manual (volta no reboot).');
     }
 
     destroy() {

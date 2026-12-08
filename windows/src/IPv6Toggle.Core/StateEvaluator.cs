@@ -38,11 +38,6 @@ public static class StateEvaluator
         return managed.Where(a => a.Ipv6Enabled.HasValue && a.Ipv6Enabled.Value != wantEnabled).ToList();
     }
 
-    public static string Describe(ToggleState s) => s switch
-    {
-        ToggleState.On => "IPv6 ligado",
-        ToggleState.Off => "IPv6 desligado",
-        ToggleState.Partial => "IPv6 parcial (misto)",
-        _ => "IPv6: sem rede ativa",
-    };
+    /// <summary>Título do estado (texto em <see cref="UiText"/>).</summary>
+    public static string Describe(ToggleState s) => UiText.Title(s);
 }

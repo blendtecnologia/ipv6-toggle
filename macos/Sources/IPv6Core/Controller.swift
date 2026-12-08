@@ -61,17 +61,19 @@ public final class IPv6Controller: @unchecked Sendable {
     /// Alterna: desligado → religa; qualquer outro estado → desliga.
     public func toggle() throws -> ToggleOutcome {
         let snap = try snapshot()
+        return try apply(enable: snap.overall == .disabled, snapshot: snap)
+    }
+
+    /// Interruptor do menu: liga (true) ou desliga (false), seja qual for o estado atual.
+    public func set(enabled: Bool) throws -> ToggleOutcome {
+        try apply(enable: enabled, snapshot: try snapshot())
+    }
+
+    private func apply(enable: Bool, snapshot snap: Snapshot) throws -> ToggleOutcome {
         if snap.managed.isEmpty { throw ControllerError.noServices }
         var saved = store.load()
-        let plan: Plan
-        let target: OverallState
-        if snap.overall == .disabled {
-            plan = planEnable(snapshot: snap, saved: saved)
-            target = .enabled
-        } else {
-            plan = planDisable(snapshot: snap, saved: saved)
-            target = .disabled
-        }
+        let plan = enable ? planEnable(snapshot: snap, saved: saved) : planDisable(snapshot: snap, saved: saved)
+        let target: OverallState = enable ? .enabled : .disabled
 
         // Grava os originais ANTES de mexer: se o comando falhar pela metade, nada se perde.
         if !plan.originalsToRecord.isEmpty {

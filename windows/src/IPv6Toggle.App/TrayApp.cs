@@ -1,19 +1,25 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // © 2026 Samuel Edson / Blend Tecnologia
+using System.Diagnostics;
 using System.Net.NetworkInformation;
 using IPv6Toggle.Core;
 using Microsoft.Win32;
 
 namespace IPv6Toggle.App;
 
-/// <summary>Ícone da área de notificação: clique esquerdo alterna, direito abre o menu.</summary>
+/// <summary>
+/// Ícone da área de notificação: clique esquerdo alterna, direito abre o menu.
+/// Os textos ficam em <see cref="UiText"/> (IPv6Toggle.Core).
+/// </summary>
 internal sealed class TrayApp : ApplicationContext
 {
-    private const string Title = "IPv6 Toggle";
     private const int RefreshIntervalMs = 20_000;
+    private static readonly Color OnColor = Color.FromArgb(38, 162, 105);
+    private static readonly Color OffColor = Color.FromArgb(198, 70, 0);
+    private static readonly Color PartialColor = Color.FromArgb(176, 120, 0);
 
     private readonly NotifyIcon _tray;
-    private readonly ContextMenuStrip _menu = new();
+    private readonly ContextMenuStrip _menu = new() { ShowCheckMargin = true, ShowImageMargin = false };
     private readonly System.Windows.Forms.Timer _timer = new();
     private readonly Control _ui = new(); // só para marshalling de eventos de rede (threadpool) para a thread da UI
     private readonly StateStore _store = new(StateStore.DefaultDirectory());
@@ -34,7 +40,7 @@ internal sealed class TrayApp : ApplicationContext
         _tray = new NotifyIcon
         {
             Icon = IconFor(ToggleState.Unknown),
-            Text = Title,
+            Text = UiText.Tooltip(ToggleState.Unknown, false),
             ContextMenuStrip = _menu,
             Visible = true,
         };
@@ -102,16 +108,14 @@ internal sealed class TrayApp : ApplicationContext
         if (_config.Error is not null && !_configErrorShown)
         {
             _configErrorShown = true;
-            Balloon(_config.Error, ToolTipIcon.Warning);
+            Balloon(UiText.ConfigInvalid, ToolTipIcon.Warning);
         }
     }
 
     private void ApplyVisuals()
     {
         _tray.Icon = IconFor(_state);
-        var text = Title + ": " + StateEvaluator.Describe(_state);
-        if (_lastError is not null) text += " (erro)";
-        _tray.Text = text.Length > 127 ? text[..127] : text;
+        _tray.Text = UiText.Tooltip(_state, _lastError is not null);
     }
 
     private Icon IconFor(ToggleState s)
@@ -126,22 +130,37 @@ internal sealed class TrayApp : ApplicationContext
 
     // ---------- ações ----------
 
-    private async Task ToggleAsync()
+    private Task ToggleAsync() => RunExclusiveAsync(async () =>
+    {
+        var managed = await ReadManagedAsync();
+        if (managed is null) return;
+        var action = StateEvaluator.NextAction(StateEvaluator.Evaluate(managed));
+        if (action is null)
+        {
+            Balloon(UiText.NoAdapters, ToolTipIcon.Warning);
+            return;
+        }
+        await ApplyTargetAsync(action.Value, managed);
+    });
+
+    private Task SetTargetAsync(TargetAction target) => RunExclusiveAsync(async () =>
+    {
+        var managed = await ReadManagedAsync();
+        if (managed is null) return;
+        if (managed.Count == 0)
+        {
+            Balloon(UiText.NoAdapters, ToolTipIcon.Warning);
+            return;
+        }
+        await ApplyTargetAsync(target, managed);
+    });
+
+    private async Task RunExclusiveAsync(Func<Task> body)
     {
         if (_busy) return;
         _busy = true;
-        try
-        {
-            var (managed, _) = await ReadManagedAsync();
-            if (managed is null) return;
-            var action = StateEvaluator.NextAction(StateEvaluator.Evaluate(managed));
-            if (action is null)
-            {
-                Balloon("Nenhum adaptador de rede físico ativo foi encontrado.", ToolTipIcon.Warning);
-                return;
-            }
-            await ApplyTargetAsync(action.Value, managed);
-        }
+        _tray.Text = UiText.AppName + ": " + UiText.Busy;
+        try { await body(); }
         finally
         {
             _busy = false;
@@ -149,55 +168,31 @@ internal sealed class TrayApp : ApplicationContext
         }
     }
 
-    private async Task SetTargetAsync(TargetAction target)
-    {
-        if (_busy) return;
-        _busy = true;
-        try
-        {
-            var (managed, _) = await ReadManagedAsync();
-            if (managed is null) return;
-            if (managed.Count == 0)
-            {
-                Balloon("Nenhum adaptador de rede físico ativo foi encontrado.", ToolTipIcon.Warning);
-                return;
-            }
-            await ApplyTargetAsync(target, managed);
-        }
-        finally
-        {
-            _busy = false;
-            await RefreshAsync();
-        }
-    }
-
-    private async Task<(IReadOnlyList<AdapterInfo>? Managed, IReadOnlyList<AdapterInfo>? All)> ReadManagedAsync()
+    private async Task<IReadOnlyList<AdapterInfo>?> ReadManagedAsync()
     {
         try
         {
             var all = await PowerShellRunner.QueryAdaptersAsync();
             _all = all;
             _config = _store.LoadConfig();
-            return (AdapterPolicy.SelectManaged(all, _config), all);
+            return AdapterPolicy.SelectManaged(all, _config);
         }
         catch (Exception ex) when (ex is InvalidOperationException or FormatException or TimeoutException or System.ComponentModel.Win32Exception)
         {
-            Balloon("Não foi possível ler os adaptadores: " + ex.Message, ToolTipIcon.Error);
-            return (null, null);
+            _lastError = ex.Message;
+            Balloon(UiText.ReadFailed, ToolTipIcon.Error);
+            return null;
         }
     }
 
     private async Task ApplyTargetAsync(TargetAction target, IReadOnlyList<AdapterInfo> managed)
     {
         var changes = StateEvaluator.NeedingChange(managed, target);
-        if (changes.Count == 0)
-        {
-            Balloon(target == TargetAction.On ? "O IPv6 já está ligado." : "O IPv6 já está desligado.", ToolTipIcon.Info);
-            return;
-        }
+        if (changes.Count == 0) return; // já está como pedido
         if (changes.Count > HelperArgs.MaxIndexesPerGroup)
         {
-            Balloon("Adaptadores demais para alterar de uma vez.", ToolTipIcon.Error);
+            _lastError = $"{changes.Count} adaptadores > limite {HelperArgs.MaxIndexesPerGroup}";
+            Balloon(UiText.ErrorMessage(target), ToolTipIcon.Error);
             return;
         }
 
@@ -208,60 +203,63 @@ internal sealed class TrayApp : ApplicationContext
             try { _store.SaveSnapshot(OriginalSnapshot.From(managed, DateTime.UtcNow)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                Balloon("Não consegui salvar o estado original: " + ex.Message, ToolTipIcon.Warning);
+                _lastError = "original-state.json: " + ex.Message;
             }
         }
 
         var request = new HelperRequest(new[] { new HelperAction(target, changes.Select(a => a.IfIndex).ToList()) });
         var result = await Elevation.ApplyAsync(request);
-        ReportResult(result, target == TargetAction.On ? "IPv6 ligado." : "IPv6 desligado.");
+        Report(result, UiText.ErrorMessage(target));
     }
 
-    private async Task RestoreAsync()
+    private Task RestoreAsync() => RunExclusiveAsync(async () =>
     {
-        if (_busy) return;
-        _busy = true;
-        try
+        var snapshot = _store.LoadSnapshot();
+        if (snapshot is null)
         {
-            var snapshot = _store.LoadSnapshot();
-            if (snapshot is null)
-            {
-                Balloon("Não há estado original salvo.", ToolTipIcon.Info);
-                return;
-            }
-            var (_, all) = await ReadManagedAsync();
-            if (all is null) return;
-
-            var plan = RestorePlan.Build(snapshot, AdapterPolicy.SelectEligible(all, _config));
-            if (plan.IsEmpty)
-            {
-                _store.DeleteSnapshot();
-                Balloon("Os adaptadores já estão no estado original.", ToolTipIcon.Info);
-                return;
-            }
-
-            var groups = new List<HelperAction>();
-            if (plan.ToEnable.Count > 0) groups.Add(new HelperAction(TargetAction.On, plan.ToEnable.Select(a => a.IfIndex).ToList()));
-            if (plan.ToDisable.Count > 0) groups.Add(new HelperAction(TargetAction.Off, plan.ToDisable.Select(a => a.IfIndex).ToList()));
-
-            var result = await Elevation.ApplyAsync(new HelperRequest(groups));
-            if (result.Outcome == ElevationOutcome.Ok) _store.DeleteSnapshot();
-            ReportResult(result, "Estado original restaurado.");
+            Balloon(UiText.NoSnapshot, ToolTipIcon.Info);
+            return;
         }
-        finally
+        if (await ReadManagedAsync() is null) return;
+
+        var plan = RestorePlan.Build(snapshot, AdapterPolicy.SelectEligible(_all, _config));
+        if (plan.IsEmpty)
         {
-            _busy = false;
-            await RefreshAsync();
+            _store.DeleteSnapshot();
+            Balloon(UiText.AlreadyOriginal, ToolTipIcon.Info);
+            return;
         }
-    }
 
-    private void ReportResult(ElevationResult r, string okMessage)
+        var groups = new List<HelperAction>();
+        if (plan.ToEnable.Count > 0) groups.Add(new HelperAction(TargetAction.On, plan.ToEnable.Select(a => a.IfIndex).ToList()));
+        if (plan.ToDisable.Count > 0) groups.Add(new HelperAction(TargetAction.Off, plan.ToDisable.Select(a => a.IfIndex).ToList()));
+
+        var result = await Elevation.ApplyAsync(new HelperRequest(groups));
+        if (result.Outcome == ElevationOutcome.Ok)
+        {
+            _store.DeleteSnapshot();
+            Balloon(UiText.Restored, ToolTipIcon.Info);
+        }
+        else
+        {
+            Report(result, UiText.RestoreFailed);
+        }
+    });
+
+    private void Report(ElevationResult r, string failureMessage)
     {
         switch (r.Outcome)
         {
-            case ElevationOutcome.Ok: Balloon(okMessage, ToolTipIcon.Info); break;
-            case ElevationOutcome.Cancelled: Balloon(r.Message, ToolTipIcon.Warning); break;
-            default: Balloon(r.Message, ToolTipIcon.Error); break;
+            case ElevationOutcome.Ok:
+                _lastError = null;
+                break;
+            case ElevationOutcome.Cancelled:
+                Balloon(UiText.Cancelled, ToolTipIcon.Warning);
+                break;
+            default:
+                _lastError = r.Message;
+                Balloon(failureMessage, ToolTipIcon.Error);
+                break;
         }
     }
 
@@ -273,38 +271,96 @@ internal sealed class TrayApp : ApplicationContext
         foreach (ToolStripItem item in _menu.Items) item.Dispose();
         _menu.Items.Clear();
 
-        _menu.Items.Add(new ToolStripLabel(StateEvaluator.Describe(_state)) { Font = new Font(_menu.Font, FontStyle.Bold) });
-        if (_lastError is not null)
-            _menu.Items.Add(new ToolStripLabel("Erro: " + Truncate(_lastError, 80)) { ForeColor = Color.Firebrick });
-        _menu.Items.Add(new ToolStripSeparator());
+        // 1) interruptor + explicação
+        var isOn = UiText.SwitchIsOn(_state);
+        _menu.Items.Add(new ToolStripMenuItem(UiText.SwitchLabel, null, (_, _) => _ = SetTargetAsync(isOn ? TargetAction.Off : TargetAction.On))
+        {
+            Checked = isOn,
+            Enabled = !_busy,
+            Font = new Font(_menu.Font, FontStyle.Bold),
+            AccessibleName = UiText.Title(_state),
+        });
+        _menu.Items.Add(new ToolStripLabel(_busy ? UiText.Busy : UiText.Explanation(_state))
+        {
+            ForeColor = _state switch
+            {
+                ToggleState.On => OnColor,
+                ToggleState.Off => OffColor,
+                ToggleState.Partial => PartialColor,
+                _ => SystemColors.GrayText,
+            },
+            Padding = new Padding(0, 0, 0, 4),
+        });
 
+        // 2) suas redes
+        _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add(new ToolStripLabel(UiText.NetworksTitle)
+        {
+            Font = new Font(_menu.Font.FontFamily, _menu.Font.Size * 0.9f, FontStyle.Bold),
+            ForeColor = SystemColors.GrayText,
+        });
         var eligible = AdapterPolicy.SelectEligible(_all, _config);
         if (eligible.Count == 0)
-            _menu.Items.Add(new ToolStripLabel("Nenhum adaptador físico encontrado") { Enabled = false });
+            _menu.Items.Add(new ToolStripLabel(UiText.NoNetworks) { ForeColor = SystemColors.GrayText });
         foreach (var a in eligible)
         {
-            var v6 = a.Ipv6Enabled == true ? "IPv6 ligado" : "IPv6 desligado";
-            var text = a.IsUp ? $"{a.Name}: {v6}" : $"{a.Name}: {v6} (desconectado)";
-            _menu.Items.Add(new ToolStripLabel(Truncate(text, 70)) { ToolTipText = a.Description, ForeColor = a.IsUp ? SystemColors.ControlText : SystemColors.GrayText });
+            var text = UiText.NetworkRow(a);
+            _menu.Items.Add(new ToolStripLabel(Truncate(text, 70))
+            {
+                ToolTipText = a.Description,
+                ForeColor = a.IsUp ? SystemColors.ControlText : SystemColors.GrayText,
+                AccessibleName = text,
+            });
         }
 
+        // 3) detalhes técnicos (submenu)
         _menu.Items.Add(new ToolStripSeparator());
-        _menu.Items.Add(new ToolStripMenuItem("Ligar IPv6", null, (_, _) => _ = SetTargetAsync(TargetAction.On)));
-        _menu.Items.Add(new ToolStripMenuItem("Desligar IPv6", null, (_, _) => _ = SetTargetAsync(TargetAction.Off)));
-        _menu.Items.Add(new ToolStripMenuItem("Restaurar estado original", null, (_, _) => _ = RestoreAsync())
-        {
-            Enabled = _store.HasSnapshot(),
-        });
+        var details = new ToolStripMenuItem(UiText.DetailsTitle);
+        foreach (var line in UiText.TechnicalLines(_all, _config, _state, _store.HasSnapshot(), _lastError))
+            details.DropDownItems.Add(new ToolStripLabel(Truncate(line, 110)) { ToolTipText = line, Font = new Font(FontFamily.GenericMonospace, _menu.Font.Size * 0.9f) });
+        details.DropDownItems.Add(new ToolStripSeparator());
+        details.DropDownItems.Add(new ToolStripMenuItem(UiText.OpenLog, null, (_, _) => OpenLog()));
+        details.DropDownItems.Add(new ToolStripMenuItem(UiText.OpenConfigFolder, null, (_, _) => OpenFolder(_store.Directory)));
+        details.DropDownItems.Add(new ToolStripMenuItem(UiText.Refresh, null, (_, _) => _ = RefreshAsync()));
+        _menu.Items.Add(details);
+
+        // 4) opções
         _menu.Items.Add(new ToolStripSeparator());
-        _menu.Items.Add(new ToolStripMenuItem("Iniciar com o Windows", null, (_, _) => ToggleAutostart())
-        {
-            Checked = IsAutostartEnabled(),
-        });
-        _menu.Items.Add(new ToolStripMenuItem("Sair", null, (_, _) => ExitThread()));
+        _menu.Items.Add(new ToolStripMenuItem(UiText.Restore, null, (_, _) => _ = RestoreAsync()) { Enabled = _store.HasSnapshot() && !_busy });
+        _menu.Items.Add(new ToolStripMenuItem(UiText.Autostart, null, (_, _) => ToggleAutostart()) { Checked = IsAutostartEnabled() });
+        _menu.Items.Add(new ToolStripMenuItem(UiText.Quit, null, (_, _) => ExitThread()));
         _menu.ResumeLayout();
     }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
+
+    private void OpenLog()
+    {
+        var path = Path.Combine(_store.Directory, "helper.log");
+        if (!File.Exists(path))
+        {
+            Balloon(UiText.LogMissing, ToolTipIcon.Info);
+            return;
+        }
+        try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            _lastError = "abrir log: " + ex.Message;
+        }
+    }
+
+    private void OpenFolder(string dir)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dir + "\"") { UseShellExecute = true });
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            _lastError = "abrir pasta: " + ex.Message;
+        }
+    }
 
     // ---------- iniciar com o Windows (HKCU\...\Run) ----------
 
@@ -329,17 +385,18 @@ internal sealed class TrayApp : ApplicationContext
             if (IsAutostartEnabled())
             {
                 key.DeleteValue(Autostart.ValueName, throwOnMissingValue: false);
-                Balloon("O IPv6 Toggle não inicia mais com o Windows.", ToolTipIcon.Info);
+                Balloon(UiText.AutostartOff, ToolTipIcon.Info);
             }
             else
             {
                 key.SetValue(Autostart.ValueName, Autostart.BuildCommand(Environment.ProcessPath ?? ""), RegistryValueKind.String);
-                Balloon("O IPv6 Toggle vai iniciar com o Windows.", ToolTipIcon.Info);
+                Balloon(UiText.AutostartOn, ToolTipIcon.Info);
             }
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException or ArgumentException)
         {
-            Balloon("Não foi possível alterar a inicialização: " + ex.Message, ToolTipIcon.Error);
+            _lastError = "Run: " + ex.Message;
+            Balloon(UiText.AutostartFailed, ToolTipIcon.Error);
         }
     }
 
@@ -348,7 +405,7 @@ internal sealed class TrayApp : ApplicationContext
     private void Balloon(string text, ToolTipIcon icon)
     {
         if (_disposed) return;
-        _tray.ShowBalloonTip(4000, Title, text, icon);
+        _tray.ShowBalloonTip(4000, UiText.AppName, text, icon);
     }
 
     protected override void ExitThreadCore()

@@ -105,3 +105,70 @@ public class ConfigTests
         Assert.Equal(AppConfig.MaxEntries, AppConfig.Parse("{\"includeAdapters\":[" + names + "]}").IncludeAdapters.Count);
     }
 }
+
+public class UiTextTests
+{
+    private static readonly System.Text.RegularExpressions.Regex Tech =
+        new(@"\b(ms_tcpip6|binding|ifIndex|Physical|Status|True|False|helper|PowerShell)\b");
+
+    [Fact]
+    public void Explanations_match_the_other_platforms()
+    {
+        Assert.Equal("Ligado: sua conexão usa IPv4 e IPv6", UiText.Explanation(ToggleState.On));
+        Assert.Equal("Desligado: só IPv4. Útil com VPN para evitar vazamentos", UiText.Explanation(ToggleState.Off));
+        Assert.Equal("Parcial: desligado em algumas redes", UiText.Explanation(ToggleState.Partial));
+        foreach (var s in Enum.GetValues<ToggleState>())
+        {
+            Assert.DoesNotMatch(Tech, UiText.Title(s));
+            Assert.DoesNotMatch(Tech, UiText.Explanation(s));
+        }
+    }
+
+    [Fact]
+    public void Switch_and_tooltip()
+    {
+        Assert.True(UiText.SwitchIsOn(ToggleState.On));
+        Assert.True(UiText.SwitchIsOn(ToggleState.Partial));
+        Assert.False(UiText.SwitchIsOn(ToggleState.Off));
+        Assert.False(UiText.SwitchIsOn(ToggleState.Unknown));
+        Assert.Equal("IPv6 Toggle: IPv6 desligado", UiText.Tooltip(ToggleState.Off, false));
+        Assert.EndsWith("(erro)", UiText.Tooltip(ToggleState.On, true));
+        Assert.True(UiText.Tooltip(ToggleState.Partial, true).Length <= 127);
+    }
+
+    [Theory]
+    [InlineData("Wi-Fi", "Intel(R) Wi-Fi 6 AX201 160MHz", true, true, false, "Wi-Fi: Desligado")]
+    [InlineData("Wi-Fi 2", "Realtek 8821CE Wireless LAN", true, true, true, "Wi-Fi: Ligado")]
+    [InlineData("Ethernet", "Realtek PCIe GbE Family Controller", true, false, true, "Cabo de rede: Ligado (desconectado)")]
+    [InlineData("Escritório", "Intel(R) Ethernet Connection I219-LM", true, true, false, "Cabo de rede · Escritório: Desligado")]
+    [InlineData("Conexão de Rede Bluetooth", "Bluetooth Device (Personal Area Network)", true, true, true, "Bluetooth: Ligado")]
+    [InlineData("Fortinet SSL VPN", "Fortinet Virtual Ethernet Adapter (NDIS 6.30)", false, true, true, "VPN · Fortinet SSL VPN: Ligado")]
+    public void Network_rows_are_friendly(string name, string desc, bool physical, bool up, bool v6, string expected)
+    {
+        var a = new AdapterInfo(name, desc, 3, "{g}", up ? "Up" : "Disconnected", physical, v6);
+        Assert.Equal(expected, UiText.NetworkRow(a));
+        Assert.DoesNotMatch(Tech, UiText.NetworkRow(a));
+    }
+
+    [Fact]
+    public void Technical_lines_show_raw_values()
+    {
+        var all = AdapterParser.Parse(T.SampleJson);
+        var lines = string.Join("\n", UiText.TechnicalLines(all, AppConfig.Default, ToggleState.On, true, "boom"));
+        Assert.Contains("#12 Wi-Fi [Intel(R) Wi-Fi 6 AX201 160MHz]: ms_tcpip6=True Status=Up Physical=True (gerenciado)", lines);
+        Assert.Contains("#30 vEthernet (WSL)", lines);
+        Assert.Contains("(ignorado)", lines);
+        Assert.Contains("#7 Ethernet [Realtek PCIe GbE]: ms_tcpip6=True Status=Disconnected Physical=True (elegível)", lines);
+        Assert.Contains("original salvo: sim", lines);
+        Assert.Contains("último erro: boom", lines);
+    }
+
+    [Fact]
+    public void Error_messages()
+    {
+        Assert.Equal("Não foi possível desligar o IPv6. Tente de novo ou veja os detalhes técnicos.", UiText.ErrorMessage(TargetAction.Off));
+        Assert.StartsWith("Não foi possível ligar o IPv6.", UiText.ErrorMessage(TargetAction.On));
+        Assert.Contains("(4)", UiText.HelperExitDetail(HelperExitCodes.ValidationFailed));
+        Assert.Equal("IPv6 desligado", StateEvaluator.Describe(ToggleState.Off));
+    }
+}

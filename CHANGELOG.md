@@ -27,6 +27,19 @@ https://github.com/blendtecnologia/ipv6-toggle/releases/tag/v1.0.0.
   `download-artifact@v8`.
 - Autoria: "Samuel Edson / Blend Tecnologia" em licença, metadados e READMEs.
 
+### Interface para leigos (as três plataformas)
+- Menu em português simples, sem termos técnicos na vista principal: chave **IPv6** e uma linha explicando o estado
+  ("Ligado: sua conexão usa IPv4 e IPv6", "Desligado: só IPv4. Útil com VPN para evitar vazamentos",
+  "Parcial: desligado em algumas redes"), seção **Suas redes** com nome amigável e estado de cada rede,
+  e submenu **Detalhes técnicos** com os valores crus, Abrir log e Atualizar.
+- Erros em português claro ("Não foi possível desligar o IPv6. Tente de novo ou veja os detalhes técnicos.");
+  o erro técnico fica nos detalhes.
+- Textos centralizados por plataforma: `linux/.../ui.js` (módulo puro, 12 testes `node:test`),
+  `macos/Sources/IPv6Core/UIText.swift` (32 testes no total) e `windows/src/IPv6Toggle.Core/UiText.cs` (92 testes no total).
+- Linux: rótulos de acessibilidade, cores de estado que funcionam em tema claro e escuro.
+- Linux (GNOME 50): o clique direito não chama mais `vfunc_event` do pai (inexistente no GNOME 50, gerava
+  "Virtual function not implemented" no log a cada evento), e mudar a chave pelo código não dispara mais uma alternância.
+
 ### Windows (correção antes do lançamento)
 - `app.manifest` tinha `--` dentro de um comentário XML (inválido): o Windows recusava iniciar o exe
   ("side-by-side configuration is incorrect"), detectado pelo teste de fumaça do CI. Manifesto corrigido (só ASCII)
@@ -46,7 +59,7 @@ https://github.com/blendtecnologia/ipv6-toggle/releases/tag/v1.0.0.
 - Guarda o método original em `~/Library/Application Support/IPv6Toggle/original-methods.json`.
 - "Abrir no login" via `SMAppService.mainApp`.
 - `build.sh` (swift build + .app + assinatura ad-hoc + zip), `notarize.sh` (não testado).
-- 26 testes XCTest (parse, plano, escape, controlador com runner falso); rodam no Linux.
+- 32 testes XCTest (parse, textos da interface, plano, escape, controlador com runner falso); rodam no Linux.
 
 ### Windows (novo)
 - App de bandeja (área de notificação) em C# .NET 8 / WinForms, Windows 10/11 x64; ícone "v6" desenhado por
@@ -58,7 +71,7 @@ https://github.com/blendtecnologia/ipv6-toggle/releases/tag/v1.0.0.
 - Alterna com `Enable/Disable-NetAdapterBinding` por um helper elevado (o próprio exe com `--apply on|off --if <ifIndex>`,
   UAC via `runas`), que aceita só números e revalida contra os adaptadores reais. Não usa `DisabledComponents`.
 - Guarda o estado original em `%LOCALAPPDATA%\IPv6Toggle\original-state.json`.
-- Biblioteca `IPv6Toggle.Core` com 82 testes xUnit; `build.ps1`, `Makefile` (cross-compile no Linux),
+- Biblioteca `IPv6Toggle.Core` com 92 testes xUnit; `build.ps1`, `Makefile` (cross-compile no Linux),
   exe único autocontido + zip + SHA-256. Ainda não executado num Windows real.
 
 ## [Linux 1] — 2026-12-07

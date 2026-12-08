@@ -14,7 +14,13 @@ Licença GPL-2.0-or-later · © 2026 Samuel Edson / Blend Tecnologia.
 | globo com "!" + `v6 ?` (amarelo) | parcial/inconsistente (ex.: NM diz `auto`, kernel com `disable_ipv6=1`) |
 
 * **Clique esquerdo**: alterna (ligado → desligado; desligado → ligado; parcial → desligado).
-* **Clique direito**: detalhes por conexão/túnel, chave liga/desliga e "Atualizar".
+* **Clique direito**: abre o menu, em português simples:
+  * chave **IPv6** e uma linha explicando o estado ("Ligado: sua conexão usa IPv4 e IPv6",
+    "Desligado: só IPv4. Útil com VPN para evitar vazamentos" ou "Parcial: desligado em algumas redes");
+  * **Suas redes**: cada rede com ícone e estado, por exemplo `Wi-Fi · MinhaRede: Desligado`,
+    `Cabo de rede: Ligado` e `Túnel da VPN (fctvpn0): Desligado`;
+  * **Detalhes técnicos** (fechado): valores crus (modo, `method`, kernel), **Abrir log** e **Atualizar**.
+* Avisos e erros aparecem como notificação em português claro; os detalhes do erro ficam em "Detalhes técnicos".
 
 ---
 
