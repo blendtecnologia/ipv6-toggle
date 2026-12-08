@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Confere a estrutura do zip gerado por "make pack".
+set -eu
+Z="$1"; fail=0
+list="$(unzip -Z1 "$Z")"
+for f in metadata.json extension.js stylesheet.css bin/ipv6-toggle icons/ipv6-on-symbolic.svg icons/ipv6-off-symbolic.svg icons/ipv6-mixed-symbolic.svg; do
+  if printf '%s\n' "$list" | grep -qx "$f"; then echo "ok   - zip contém $f"; else echo "FAIL - zip sem $f"; fail=1; fi
+done
+if printf '%s\n' "$list" | grep -q '^helper/\|ipv6-toggle-helper$\|\.policy$'; then echo "FAIL - auxiliar dentro do zip"; fail=1; else echo "ok   - auxiliar fora do zip"; fi
+uuid="$(unzip -p "$Z" metadata.json | python3 -c 'import json,sys;print(json.load(sys.stdin)["uuid"])')"
+[ "$uuid" = "ipv6-toggle@blendtecnologia.com.br" ] && echo "ok   - uuid $uuid" || { echo "FAIL - uuid $uuid"; fail=1; }
+exit $fail

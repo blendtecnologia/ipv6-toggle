@@ -1,0 +1,8 @@
+# saída reconstruível (make pack)
+/dist/
+*.zip
+*.tar.gz
+# temporários
+*~
+*.swp
+.tmp/

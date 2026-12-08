@@ -1,0 +1,257 @@
+#!/usr/bin/env bash
+# ipv6-toggle — backend da extensão GNOME "IPv6 Toggle".
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Samuel Silva / Blend Tecnologia
+# Roda como usuário comum (sem sudo). Subcomandos:
+#   status       imprime o estado em linhas chave=valor (lidas pela extensão)
+#   disable      desliga IPv6 (backend nm: ipv6.method=disabled nas conexões de saída ativas)
+#   enable       religa IPv6 (restaura o ipv6.method original de cada conexão)
+#   toggle       alterna com base no estado efetivo
+#   enforce      se o desejado for "disabled", aplica também a conexões ativadas depois
+#   restore-all  restaura tudo e apaga o estado desejado (usado pelo uninstall.sh)
+set -u
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ipv6-toggle"
+CONF_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/ipv6-toggle/config"
+ORIG_FILE="$STATE_DIR/original-methods"   # uuid<TAB>método original<TAB>nome
+DESIRED_FILE="$STATE_DIR/desired"          # enabled | disabled
+LOG_FILE="$STATE_DIR/log"
+HELPER="${IPV6_TOGGLE_HELPER:-/usr/local/libexec/ipv6-toggle-helper}"
+PROC_CONF="${IPV6_TOGGLE_PROC:-/proc/sys/net/ipv6/conf}"
+NMCLI="${NMCLI:-nmcli}"
+
+# Tipos de conexão do NetworkManager tratados como "saída" (uplink).
+# Bridges do Docker/libvirt e loopback ficam de fora de propósito.
+UPLINK_TYPES=" 802-11-wireless 802-3-ethernet gsm cdma bluetooth vpn wireguard pppoe "
+# Interfaces de túnel não gerenciadas pelo NM (FortiClient usa ppp*/fctvpn*/tun*).
+VPN_IF_REGEX='^(ppp|fctvpn|tun|vpn|forti)'
+
+# BACKEND: auto (padrão) | nm | sysctl
+#   auto   → "híbrido" (NM + kernel) se o helper estiver instalado; senão só NM
+#   nm     → só NetworkManager (sem root)
+#   sysctl → só kernel via helper
+BACKEND=auto
+if [ -r "$CONF_FILE" ]; then
+  # Lê só a chave BACKEND, sem executar o arquivo.
+  v="$(sed -n 's/^BACKEND=\([a-z]*\)$/\1/p' "$CONF_FILE" | tail -n1)"
+  case "$v" in auto|nm|sysctl|hybrid) BACKEND="$v" ;; esac
+fi
+PKEXEC="${IPV6_TOGGLE_PKEXEC:-/usr/bin/pkexec}"
+
+mkdir -p "$STATE_DIR"
+touch "$ORIG_FILE"
+
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >> "$LOG_FILE"; }
+warn() { printf 'warning=%s\n' "$*"; log "AVISO: $*"; }
+
+kernel_flag() { # $1 = interface ou all/default → 0/1, ou "?" se não existir
+  local f="$PROC_CONF/$1/disable_ipv6"
+  if [ -r "$f" ]; then cat "$f"; else echo "?"; fi
+}
+
+vpn_ifs() { # interfaces de túnel existentes (nomes de /proc/sys/net/ipv6/conf)
+  local d n
+  for d in "$PROC_CONF"/*/; do
+    n="$(basename "$d")"
+    [[ "$n" =~ $VPN_IF_REGEX ]] && printf '%s\n' "$n"
+  done
+  return 0
+}
+
+helper_available() { [ -x "$HELPER" ] && [ -x "$PKEXEC" ]; }
+
+# Modo efetivo a partir do BACKEND configurado.
+mode() {
+  case "$BACKEND" in
+    auto) if helper_available; then echo hybrid; else echo nm; fi ;;
+    *) echo "$BACKEND" ;;
+  esac
+}
+
+# Lista "uuid|tipo|device" das conexões de saída ativas.
+active_uplinks() {
+  local line uuid type dev
+  "$NMCLI" -t -f UUID,TYPE,DEVICE connection show --active 2>/dev/null | while IFS= read -r line; do
+    uuid="${line%%:*}"; line="${line#*:}"
+    type="${line%%:*}"; dev="${line#*:}"
+    case "$UPLINK_TYPES" in *" $type "*) printf '%s|%s|%s\n' "$uuid" "$type" "$dev" ;; esac
+  done
+}
+
+conn_get() { "$NMCLI" -g "$2" connection show "$1" 2>/dev/null; }
+
+orig_has() { awk -F'\t' -v u="$1" '$1==u{f=1} END{exit !f}' "$ORIG_FILE"; }
+
+orig_remove() {
+  local tmp; tmp="$(mktemp "$STATE_DIR/.orig.XXXXXX")"
+  awk -F'\t' -v u="$1" '$1!=u' "$ORIG_FILE" > "$tmp" && mv "$tmp" "$ORIG_FILE"
+}
+
+reapply() { # $1 uuid, $2 device
+  [ -n "$2" ] || return 0
+  if "$NMCLI" device reapply "$2" >/dev/null 2>&1; then
+    log "reapply $2 ok"
+  else
+    # Não reconectamos automaticamente: derrubar o Wi-Fi derruba a VPN FortiClient.
+    warn "não foi possível reaplicar em $2 sem reconectar; vale na próxima conexão (ou desconecte/conecte a rede)"
+  fi
+}
+
+effective_state() {
+  local on=0 off=0 line uuid type dev k
+  while IFS='|' read -r uuid type dev; do
+    [ -n "$dev" ] || continue
+    k="$(kernel_flag "$dev")"
+    case "$k" in 0) on=$((on+1)) ;; 1) off=$((off+1)) ;; esac
+  done < <(active_uplinks)
+  for dev in $(vpn_ifs); do
+    case "$(kernel_flag "$dev")" in 0) on=$((on+1)) ;; 1) off=$((off+1)) ;; esac
+  done
+  if [ $((on+off)) -eq 0 ]; then
+    case "$(kernel_flag all)" in 1) echo disabled ;; 0) echo enabled ;; *) echo unknown ;; esac
+  elif [ "$on" -eq 0 ]; then echo disabled
+  elif [ "$off" -eq 0 ]; then echo enabled
+  else echo mixed
+  fi
+}
+
+cmd_status() {
+  local uuid type dev method name k glob
+  echo "backend=$BACKEND"
+  echo "mode=$(mode)"
+  echo "desired=$(cat "$DESIRED_FILE" 2>/dev/null || echo unset)"
+  echo "kernel_all=$(kernel_flag all)"
+  echo "kernel_default=$(kernel_flag default)"
+  if helper_available; then echo "helper=yes"; else echo "helper=no"; fi
+  while IFS='|' read -r uuid type dev; do
+    method="$(conn_get "$uuid" ipv6.method)"
+    name="$(conn_get "$uuid" connection.id)"
+    k="$(kernel_flag "${dev:-none}")"
+    glob=0
+    [ -n "$dev" ] && ip -6 addr show dev "$dev" scope global 2>/dev/null | grep -q inet6 && glob=1
+    echo "conn=$uuid|$type|$dev|$method|$k|$glob|$name"
+  done < <(active_uplinks)
+  for dev in $(vpn_ifs); do
+    echo "vpnif=$dev|$(kernel_flag "$dev")"
+  done
+  echo "pending_restore=$(grep -c . "$ORIG_FILE")"
+  echo "effective=$(effective_state)"
+}
+
+nm_disable() {
+  local uuid type dev method name
+  while IFS='|' read -r uuid type dev; do
+    method="$(conn_get "$uuid" ipv6.method)"
+    name="$(conn_get "$uuid" connection.id)"
+    case "$method" in
+      disabled) continue ;;
+      manual|shared)
+        warn "conexão '$name' usa ipv6.method=$method; não alterada (endereços fixos)"; continue ;;
+    esac
+    orig_has "$uuid" || printf '%s\t%s\t%s\n' "$uuid" "$method" "$name" >> "$ORIG_FILE"
+    if "$NMCLI" connection modify "$uuid" ipv6.method disabled >/dev/null 2>&1; then
+      log "disable '$name' ($uuid) $method -> disabled"
+      reapply "$uuid" "$dev"
+    else
+      warn "falha ao alterar '$name' (permissão do NetworkManager?)"
+    fi
+  done < <(active_uplinks)
+  return 0
+}
+
+nm_enable() {
+  local uuid method name dev
+  while IFS=$'\t' read -r uuid method name; do
+    [ -n "$uuid" ] || continue
+    if ! "$NMCLI" -g connection.uuid connection show "$uuid" >/dev/null 2>&1; then
+      log "conexão $uuid ('$name') não existe mais; esquecendo"; orig_remove "$uuid"; continue
+    fi
+    if "$NMCLI" connection modify "$uuid" ipv6.method "$method" >/dev/null 2>&1; then
+      log "enable '$name' ($uuid) -> $method"
+      orig_remove "$uuid"
+      dev="$("$NMCLI" -g GENERAL.DEVICES connection show "$uuid" 2>/dev/null | head -n1)"
+      reapply "$uuid" "$dev"
+    else
+      warn "falha ao restaurar '$name' para $method"
+    fi
+  done < <(cat "$ORIG_FILE")
+  if [ "$(kernel_flag all)" = "1" ] && [ -z "${SKIP_SYSCTL:-}" ]; then
+    if helper_available; then
+      "$PKEXEC" "$HELPER" enable >/dev/null 2>&1 && log "helper enable (sysctl all=0)" || warn "helper sysctl falhou"
+      reapply_all_uplinks
+    else
+      warn "net.ipv6.conf.all.disable_ipv6=1 foi definido via sysctl (manual); isso só volta com reboot ou 'sudo sysctl -w net.ipv6.conf.all.disable_ipv6=0'"
+    fi
+  fi
+}
+
+reapply_all_uplinks() {
+  local uuid type dev
+  while IFS='|' read -r uuid type dev; do reapply "$uuid" "$dev"; done < <(active_uplinks)
+}
+
+sysctl_set() { # disable|enable
+  if ! helper_available; then
+    warn "backend sysctl escolhido mas o helper não está instalado ($HELPER)"; return 1
+  fi
+  if "$PKEXEC" "$HELPER" "$1" >/dev/null 2>&1; then
+    log "helper $1"
+    [ "$1" = enable ] && reapply_all_uplinks
+    return 0
+  fi
+  warn "pkexec $HELPER $1 falhou"; return 1
+}
+
+cmd_disable() {
+  echo disabled > "$DESIRED_FILE"
+  case "$(mode)" in
+    sysctl) sysctl_set disable ;;
+    hybrid) sysctl_set disable; nm_disable ;;   # kernel inteiro + perfis NM (NM não religa ao reconectar)
+    *) nm_disable ;;
+  esac
+}
+
+cmd_enable() {
+  echo enabled > "$DESIRED_FILE"
+  case "$(mode)" in
+    sysctl) sysctl_set enable ;;
+    hybrid) sysctl_set enable; SKIP_SYSCTL=1 nm_enable ;;
+    *) nm_enable ;;
+  esac
+}
+
+cmd_toggle() {
+  case "$(effective_state)" in
+    disabled) cmd_enable ;;
+    *) cmd_disable ;;   # enabled, mixed ou unknown → desligar (mais seguro p/ VPN)
+  esac
+}
+
+cmd_enforce() {
+  [ "$(cat "$DESIRED_FILE" 2>/dev/null)" = disabled ] || return 0
+  case "$(mode)" in
+    nm) nm_disable ;;
+    hybrid)
+      nm_disable
+      # Só chama o helper se algo religou o kernel (ex.: sysctl manual em 0).
+      if [ "$(kernel_flag all)" != 1 ] || [ "$(kernel_flag default)" != 1 ]; then sysctl_set disable; fi ;;
+    sysctl)
+      if [ "$(kernel_flag all)" != 1 ] || [ "$(kernel_flag default)" != 1 ]; then sysctl_set disable; fi ;;
+  esac
+  return 0
+}
+
+cmd_restore_all() {
+  BACKEND=nm SKIP_SYSCTL=1 nm_enable
+  rm -f "$DESIRED_FILE"
+}
+
+case "${1:-status}" in
+  status) cmd_status ;;
+  disable) cmd_disable; cmd_status ;;
+  enable) cmd_enable; cmd_status ;;
+  toggle) cmd_toggle; cmd_status ;;
+  enforce) cmd_enforce ;;
+  restore-all) cmd_restore_all ;;
+  *) echo "uso: $0 {status|enable|disable|toggle|enforce|restore-all}" >&2; exit 2 ;;
+esac

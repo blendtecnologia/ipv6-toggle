@@ -1,0 +1,135 @@
+# IPv6 Toggle
+
+Extensão GNOME Shell que põe um ícone na barra superior para **ligar/desligar o IPv6 com um clique**
+e mostra o estado atual. UUID: `ipv6-toggle@blendtecnologia.com.br` · GNOME Shell 45–50 ·
+Licença GPL-2.0-or-later · © 2026 Samuel Silva / Blend Tecnologia.
+
+| Ícone / texto | Significado |
+|---|---|
+| globo com "6" + `v6` | IPv6 ligado nas interfaces de saída |
+| globo cortado + `v6 off` (laranja) | IPv6 desligado |
+| globo com "!" + `v6 ?` (amarelo) | parcial/inconsistente (ex.: NM diz `auto`, kernel com `disable_ipv6=1`) |
+
+* **Clique esquerdo**: alterna (ligado → desligado; desligado → ligado; parcial → desligado).
+* **Clique direito**: detalhes por conexão/túnel, chave liga/desliga e "Atualizar".
+
+---
+
+## Para os amigos: instalar o zip
+
+Pré-requisitos: Ubuntu/Fedora com GNOME 45–50 e NetworkManager.
+
+1. **Instale o zip** (sem sudo):
+   ```bash
+   gnome-extensions install --force ipv6-toggle@blendtecnologia.com.br.shell-extension.zip
+   ```
+2. **Saia da sessão e entre de novo** (no Wayland o GNOME só enxerga extensões novas após novo login):
+   ```bash
+   gnome-session-quit --logout
+   ```
+3. **Habilite**:
+   ```bash
+   gnome-extensions enable ipv6-toggle@blendtecnologia.com.br
+   gnome-extensions info ipv6-toggle@blendtecnologia.com.br   # deve dizer Habilitada / ACTIVE
+   ```
+4. **Se o Ubuntu bloquear extensões do usuário** (o ícone não aparece e `info` diz desabilitada):
+   ```bash
+   gsettings get org.gnome.shell disable-user-extensions     # se "true":
+   gsettings set org.gnome.shell disable-user-extensions false
+   ```
+   (Ou ative "Extensões" no app *Gerenciador de Extensões*.)
+5. **Opcional — auxiliar de kernel (modo híbrido, pede sudo uma vez)**: baixe a pasta `helper/`
+   deste repositório (ou o `ipv6-toggle-helper-1.tar.gz` gerado por `make pack-helper`) e rode:
+   ```bash
+   ./helper/install-helper.sh
+   ```
+6. **Desinstalar**:
+   ```bash
+   # religue o IPv6 e devolva o ipv6.method original das conexões
+   bash ~/.local/share/gnome-shell/extensions/ipv6-toggle@blendtecnologia.com.br/bin/ipv6-toggle restore-all
+   gnome-extensions uninstall ipv6-toggle@blendtecnologia.com.br
+   rm -rf ~/.config/ipv6-toggle ~/.local/state/ipv6-toggle
+   ./helper/uninstall-helper.sh     # só se instalou o auxiliar (pede sudo)
+   ```
+
+### Modo NM × modo híbrido
+
+| | **NM** (padrão sem auxiliar) | **Híbrido** (com auxiliar instalado) |
+|---|---|---|
+| Precisa de sudo? | não | só uma vez, para instalar o auxiliar |
+| O que desliga | `ipv6.method=disabled` nas conexões de saída do NetworkManager (Wi-Fi, cabo, celular, Bluetooth, VPNs do NM, WireGuard) | o mesmo **e** `net.ipv6.conf.all/default.disable_ipv6=1` no kernel |
+| Alcança | só interfaces gerenciadas pelo NM | todas: túnel de VPN de terceiros (FortiClient etc.), Docker, libvirt, loopback, interfaces criadas depois |
+| VPN em túnel completo só IPv4 | evita vazamento (sem IPv6 na saída física, nada sai fora do túnel) | idem, e também sem IPv6 dentro do túnel |
+| Desfaz `sudo sysctl -w ...disable_ipv6=1` manual? | não (precisa root) | sim |
+| Muda perfis do NM? | sim; o método original fica salvo e é restaurado | sim, idem |
+
+O modo é escolhido em `~/.config/ipv6-toggle/config` (uma linha, só lida, nunca executada):
+`BACKEND=auto` (padrão: híbrido se o auxiliar existir, senão NM), `nm` ou `sysctl` (só kernel).
+
+---
+
+## Instalar a partir do repositório
+
+```bash
+make install        # gera dist/*.zip e instala com ./install.sh --zip (sem sudo)
+# ou: ./install.sh  # copia direto da pasta
+```
+O `install.sh` não mexe na rede. Ele:
+1. instala em `~/.local/share/gnome-shell/extensions/ipv6-toggle@blendtecnologia.com.br`;
+2. migra o UUID antigo `ipv6-toggle@movida.local`, se existir (restaura o que ele mudou e remove);
+3. cria `~/.config/ipv6-toggle/config` com `BACKEND=auto`;
+4. se `disable-user-extensions` for `true`, muda para `false` e guarda o valor antigo para o uninstall;
+5. salva um snapshot do estado de rede em `~/.local/state/ipv6-toggle/snapshot-antes-da-instalacao.txt`;
+6. habilita a extensão (`enabled-extensions`). No Wayland, faça logout/login.
+
+Desinstalar: `make uninstall` (ou `./uninstall.sh`; `--keep-user-extensions` mantém o
+`disable-user-extensions` como está — útil ao trocar de versão). Auxiliar: `./helper/uninstall-helper.sh`.
+
+## Desenvolvimento
+
+| Alvo | O que faz |
+|---|---|
+| `make pack` | `dist/ipv6-toggle@blendtecnologia.com.br.shell-extension.zip` (mesma estrutura do `gnome-extensions pack`) |
+| `make pack-helper` | `dist/ipv6-toggle-helper-<versão>.tar.gz` (auxiliar fica **fora** do zip) |
+| `make install` / `make uninstall` | instala/remove para o usuário atual |
+| `make test` | testes do backend com `nmcli` e `/proc` falsos + conferência do zip |
+| `make lint` | shellcheck, metadata.json, SVG/polkit XML, sintaxe do extension.js (gjs ou node) |
+
+`dist/` é só saída reconstruível (ignorada no git).
+
+## Como funciona
+
+`extension.js` desenha o ícone e chama `bin/ipv6-toggle` (bash + `nmcli`, como usuário comum).
+
+* **Desligar**: guarda o `ipv6.method` de cada conexão de saída ativa, muda para `disabled` e faz
+  `nmcli device reapply` (aplica sem derrubar o Wi-Fi — a VPN não cai). No híbrido, antes chama
+  `pkexec /usr/local/libexec/ipv6-toggle-helper disable`.
+* **Ligar**: (híbrido: `helper enable`) e restaura o método original + `reapply`.
+* **Vigia**: enquanto desligado, ao trocar de rede ou se `all`/`default` voltarem a 0, reaplica.
+* **Não mexe** em loopback, bridges do Docker/libvirt nem conexões com IPv6 manual/compartilhado (avisa).
+* **Estado** = kernel (`/proc/sys/net/ipv6/conf/<if>/disable_ipv6`) das interfaces de saída e túneis.
+* Sem senha no NM porque a regra polkit do Ubuntu libera `settings.modify.system` para o grupo `sudo`
+  em sessão local ativa. Em outras distros pode pedir senha.
+* Log: `~/.local/state/ipv6-toggle/log`. Manual: `bash .../bin/ipv6-toggle status`.
+
+### Auxiliar de kernel — segurança
+
+* `/usr/local/libexec/ipv6-toggle-helper` (root:root 0755) + ação polkit
+  `br.com.blendtecnologia.ipv6toggle.run` em
+  `/usr/share/polkit-1/actions/br.com.blendtecnologia.ipv6toggle.policy`, com `exec.path` fixo.
+* Aceita exatamente um argumento: `enable`, `disable` ou `status` (o resto sai com erro 2).
+* Não lê ambiente nem arquivos (pkexec limpa o ambiente; `PATH` fixo); só escreve em
+  `/proc/sys/net/ipv6/conf/{all,default,lo}/disable_ipv6`.
+* `allow_active=yes`: sem senha só em sessão local ativa. Consequência aceita: qualquer programa seu na
+  sessão gráfica pode ligar/desligar o IPv6 (nada além disso).
+
+## FortiClient e outras VPNs fora do NetworkManager
+
+Em túnel completo só IPv4, o IPv6 do Wi-Fi sai **fora** do túnel. Os dois modos fecham isso (sem IPv6
+na saída física). O híbrido também desliga o IPv6 no próprio túnel. Se o `reapply` falhar, o script
+**não** reconecta sozinho (avisa); a mudança vale na próxima conexão.
+
+## Observação: `sysctl` manual
+
+`sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1` não persiste: volta no reboot. Sem o auxiliar, o
+toggle não consegue desfazê-lo e mostra "desligado"/"parcial" até reiniciar.

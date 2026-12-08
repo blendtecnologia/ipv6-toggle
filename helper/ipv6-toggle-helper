@@ -1,0 +1,45 @@
+#!/bin/sh
+# ipv6-toggle-helper — roda como root via pkexec (ação polkit br.com.blendtecnologia.ipv6toggle.run).
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Samuel Silva / Blend Tecnologia
+# Segurança:
+#  * caminho fixo /usr/local/libexec/ipv6-toggle-helper (root:root 0755), o mesmo do
+#    "exec.path" da política; pkexec já executa com ambiente limpo;
+#  * não lê nenhuma variável de ambiente, arquivo de config nem argumento além de UM verbo;
+#  * só aceita exatamente: enable | disable | status;
+#  * só escreve em dois/três arquivos fixos de /proc/sys/net/ipv6/conf.
+set -eu
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+export PATH
+umask 022
+IFS=' 	
+'
+CONF=/proc/sys/net/ipv6/conf
+
+if [ "$#" -ne 1 ]; then
+  echo "uso: ipv6-toggle-helper enable|disable|status" >&2
+  exit 2
+fi
+
+case "$1" in
+  disable)
+    # "all" propaga para todas as interfaces existentes; "default" vale para as criadas
+    # depois (ex.: túnel do FortiClient).
+    echo 1 > "$CONF/all/disable_ipv6"
+    echo 1 > "$CONF/default/disable_ipv6"
+    ;;
+  enable)
+    echo 0 > "$CONF/all/disable_ipv6"
+    echo 0 > "$CONF/default/disable_ipv6"
+    echo 0 > "$CONF/lo/disable_ipv6"
+    ;;
+  status)
+    printf 'all=%s default=%s lo=%s\n' \
+      "$(cat "$CONF/all/disable_ipv6")" "$(cat "$CONF/default/disable_ipv6")" "$(cat "$CONF/lo/disable_ipv6")"
+    ;;
+  *)
+    echo "uso: ipv6-toggle-helper enable|disable|status" >&2
+    exit 2
+    ;;
+esac
+exit 0

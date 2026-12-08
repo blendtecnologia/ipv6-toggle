@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# nmcli falso para testar bin/ipv6-toggle no box. Estado em $FAKE_DIR.
+D="$FAKE_DIR"
+echo "$*" >> "$D/calls"
+args="$*"
+case "$args" in
+  "-t -f UUID,TYPE,DEVICE connection show --active")
+    echo "9f13|802-11-wireless|wlp0s20f3" | tr '|' ':'
+    echo "5b23:loopback:lo"; echo "ea20:bridge:br-664a" ;;
+  "-g ipv6.method connection show "*) cat "$D/method.${args##* }" ;;
+  "-g connection.id connection show "*) echo "Nome ${args##* }" ;;
+  "-g connection.uuid connection show "*) [ -f "$D/method.${args##* }" ] && echo "${args##* }" || exit 10 ;;
+  "-g GENERAL.DEVICES connection show 9f13") echo wlp0s20f3 ;;
+  "connection modify "*" ipv6.method "*) set -- $args; echo "$5" > "$D/method.$3"
+     [ "$5" = disabled ] && echo 1 > "$FAKE_PROC/wlp0s20f3/disable_ipv6" || echo 0 > "$FAKE_PROC/wlp0s20f3/disable_ipv6" ;;
+  "device reapply "*) exit 0 ;;
+  *) echo "unexpected: $args" >&2; exit 1 ;;
+esac
